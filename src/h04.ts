@@ -279,7 +279,8 @@ function startWallReplacement(choice: SurfaceOption, direction: 'next' | 'previo
   const clonedMaterials = new Map<THREE.Material, THREE.Material>()
   incoming.traverse((object) => {
     if (!(object instanceof THREE.Mesh)) return
-    const sources = Array.isArray(object.material) ? object.material : [object.material]
+    const sources: THREE.Material[] = (Array.isArray(object.material) ? object.material : [object.material])
+      .filter((material): material is THREE.Material => material !== undefined)
     const materials = sources.map((source) => {
       let clone = clonedMaterials.get(source)
       if (!clone) {

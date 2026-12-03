@@ -86,7 +86,7 @@ ground.position.y = -0.025
 ground.receiveShadow = true
 scene.add(ground)
 
-const { house } = createHouseModel()
+const { house, seasons } = createHouseModel()
 scene.add(house)
 
 const grid = new THREE.GridHelper(2000, 4000, 0xd0d4d8, 0xe5e8eb)
@@ -103,8 +103,8 @@ scene.traverse((object) => {
   const mesh = object as THREE.Mesh
   const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material]
   const isTransparent = materials.some((material) => material.transparent)
-  mesh.castShadow = mesh !== ground && mesh !== sunDisc && mesh !== grassBlades && !isTransparent
-  mesh.receiveShadow = mesh !== sunDisc && mesh !== grassBlades && !isTransparent
+  mesh.castShadow = mesh !== ground && mesh !== sunDisc && mesh !== seasons.grassBlades && !isTransparent
+  mesh.receiveShadow = mesh !== sunDisc && mesh !== seasons.grassBlades && !isTransparent
 })
 
 function resize() {

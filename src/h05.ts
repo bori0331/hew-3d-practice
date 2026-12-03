@@ -536,7 +536,7 @@ function openMenu(open: boolean) {
   menu.hidden = !open
   document.querySelector<HTMLButtonElement>('#h05-menu-open')!.setAttribute('aria-expanded', String(open))
 }
-document.querySelector('#h05-menu-open')!.addEventListener('click', () => openMenu(menu.hidden))
+document.querySelector('#h05-menu-open')!.addEventListener('click', () => openMenu(Boolean(menu.hidden)))
 document.querySelector('#h05-menu-close')!.addEventListener('click', () => openMenu(false))
 menu.addEventListener('click', (event) => { if (event.target === menu) openMenu(false) })
 document.querySelector('#h05-menu-finish')!.addEventListener('click', () => {
