@@ -6,14 +6,15 @@
 //   - 金額表示・商品アイコン
 // =====================================================================
 
-/** H-05 のカテゴリと同じ並び（床 / 壁紙 / 家具 / 外装 / 庭） */
-export type CategoryId = 'floor' | 'wallpaper' | 'furniture' | 'exterior' | 'garden'
+import { fetchCategories, fetchItems } from './holoApi'
+
+/** カテゴリ。外装と庭は Ver1.0 送りにしたので外してあります（docs/05_Ver1.0以降の宿題.md）。
+ *  DB の items.item_type も furniture / wallpaper / floor の3つだけです。 */
+export type CategoryId = 'floor' | 'wallpaper' | 'furniture'
 export const CATEGORIES: { id: CategoryId; label: string }[] = [
   { id: 'floor', label: '床' },
   { id: 'wallpaper', label: '壁紙' },
   { id: 'furniture', label: '家具' },
-  { id: 'exterior', label: '外装' },
-  { id: 'garden', label: '庭' },
 ]
 export const categoryLabel = (id: CategoryId) => CATEGORIES.find((c) => c.id === id)?.label ?? ''
 
@@ -28,17 +29,63 @@ export type ShopItem = {
   imageUrl?: string // 商品画像があれば、これを優先して表示する
 }
 
-/** 商品カタログ（仮）。H-05 や本番データができたら、ここを差し替えます。 */
-export const CATALOG: ShopItem[] = [
+/**
+ * 商品カタログ。
+ *
+ * ensureCatalog() が成功すると、DB（GET /api/items）の中身で置き換わります。
+ * 下の配列は API に繋がらなかったときの退避データです。展示では通信断が必ず起きるので、
+ * 消さずに残してください。
+ */
+export let CATALOG: ShopItem[] = [
   { id: 'floor-oak', name: 'オーク調フローリング', price: 24800, category: 'floor', icon: 'floor' },
   { id: 'wall-white', name: 'ホワイト塗り壁紙', price: 9800, category: 'wallpaper', icon: 'wallpaper' },
   { id: 'tansu', name: 'タンス', price: 42800, category: 'furniture', icon: 'chest' },
   { id: 'bed', name: 'ベッド', price: 68000, category: 'furniture', icon: 'bed' },
   { id: 'sofa', name: '2人掛けソファ', price: 54800, category: 'furniture', icon: 'sofa' },
   { id: 'floor-lamp', name: 'フロアライト', price: 12800, category: 'furniture', icon: 'lamp' },
-  { id: 'roof-green', name: 'グリーン屋根材', price: 36000, category: 'exterior', icon: 'roof' },
-  { id: 'flowerbed', name: '花壇セット', price: 8800, category: 'garden', icon: 'flower' },
 ]
+
+// ---------------------------------------------------------------
+// 本データ（DB）の読み込み
+// ---------------------------------------------------------------
+
+/** 家具カテゴリ名 → 仮アイコン */
+const ICON_BY_CATEGORY: Record<string, IconId> = {
+  椅子: 'sofa', テーブル: 'chest', 照明: 'lamp', 収納: 'chest', 装飾: 'flower',
+}
+
+let catalogLoaded = false
+
+/**
+ * DB から商品を読み込んで CATALOG を差し替える。
+ * 画面を描く前に 1 回だけ呼ぶ（main.ts でやっています）。
+ * 失敗しても例外は投げません。退避データのまま動きます。
+ */
+export async function ensureCatalog(): Promise<{ fromApi: boolean }> {
+  if (catalogLoaded) return { fromApi: true }
+  try {
+    const [items, categories] = await Promise.all([fetchItems(), fetchCategories()])
+    if (items.length === 0) return { fromApi: false }
+
+    const catName = new Map(categories.map((c) => [c.category_id, c.name]))
+    CATALOG = items.map((it) => ({
+      id: String(it.item_id),          // DB の item_id。購入時にそのまま送る
+      name: it.name,
+      price: it.price,
+      category: it.item_type as CategoryId,
+      icon:
+        it.item_type === 'wallpaper' ? 'wallpaper'
+        : it.item_type === 'floor' ? 'floor'
+        : ICON_BY_CATEGORY[catName.get(it.category_id ?? -1) ?? ''] ?? 'chest',
+    }))
+    catalogLoaded = true
+    console.log(`[holo] 商品 ${CATALOG.length} 件を DB から読み込みました`)
+    return { fromApi: true }
+  } catch (err) {
+    console.warn('[holo] API に繋がりません。退避データで続行します', err)
+    return { fromApi: false }
+  }
+}
 
 // ---------------------------------------------------------------
 // H-05 から受け取る「配置した品」
@@ -51,17 +98,15 @@ const SELECTION_KEY = 'holoHouseSelection'
 
 export type PlacedEntry = { item: ShopItem; count: number }
 
-/** デモ用：H-05 がまだデータを保存していないときに表示するサンプル */
-const SAMPLE_PLACED: { id: string; count: number }[] = [
-  { id: 'floor-oak', count: 1 },
-  { id: 'wall-white', count: 1 },
-  { id: 'tansu', count: 1 },
-  { id: 'bed', count: 1 },
-  { id: 'sofa', count: 1 },
-  { id: 'floor-lamp', count: 2 },
-  { id: 'roof-green', count: 1 },
-  { id: 'flowerbed', count: 1 },
-]
+/** デモ用：H-05 がまだ配置データを保存していないときに表示するサンプル。
+ *  API から取れた場合は、その先頭6件を使うので本物の商品が並びます。 */
+function sampleRows(): { id: string; count: number }[] {
+  // 家具だけに偏らないよう、3カテゴリから拾う
+  const pick = (c: CategoryId, n: number) => CATALOG.filter((i) => i.category === c).slice(0, n)
+  const chosen = [...pick('furniture', 4), ...pick('wallpaper', 1), ...pick('floor', 1)]
+  const rows = (chosen.length > 0 ? chosen : CATALOG.slice(0, 6)).map((item) => ({ id: item.id, count: 1 }))
+  return rows
+}
 
 function toEntries(rows: { id: string; count: number }[]): PlacedEntry[] {
   const entries: PlacedEntry[] = []
@@ -84,7 +129,7 @@ export function loadPlacedItems(): { entries: PlacedEntry[]; isSample: boolean }
   } catch {
     /* 読み込めない場合はサンプルを使う */
   }
-  return { entries: toEntries(SAMPLE_PLACED), isSample: true }
+  return { entries: toEntries(sampleRows()), isSample: true }
 }
 
 // ---------------------------------------------------------------

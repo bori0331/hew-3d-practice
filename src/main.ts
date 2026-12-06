@@ -13,8 +13,11 @@ if (requestedScreen === 'H02') {
 } else if (requestedScreen === 'H05') {
   await import('./h05')
 } else if (requestedScreen === 'H06') {
+  // 画面を描く前に、DB から商品カタログを読み込む（失敗しても退避データで動く）
+  await (await import('./shopData')).ensureCatalog()
   await import('./h06')
 } else if (requestedScreen === 'H07') {
+  await (await import('./shopData')).ensureCatalog()
   await import('./h07')
 } else {
 

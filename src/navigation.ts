@@ -12,8 +12,8 @@ const AVAILABLE: Record<ScreenId, boolean> = {
   H01: true,
   H02: true,
   H03: true,
-  H04: false, // 未作成
-  H05: false, // 未作成（できたら true）
+  H04: true,
+  H05: true,
   H06: true,
   H07: true,
 }

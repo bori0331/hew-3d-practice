@@ -1,10 +1,19 @@
 // =====================================================================
 // 購入内容を送信して、完了の返事を受け取る部分（遷移図の点線：購入内容を送信／完了の返事）
-//   VITE_STRIPE_API_URL が設定されていれば Stripe（テスト決済）を使います。
-//     確定 → Stripe の決済ページへ移動 → 支払い後に ?screen=H07&session_id=… で戻る
-//     → checkReturnFromStripe() で支払い済みか確認して完了表示
-//   設定されていなければ、今まで通り「0.9 秒待って成功」の仮の実装で動きます。
+//
+// 送り先は3通り。上から順に試します。
+//   1. HOLO HOUSE の API（既定）
+//      POST /api/sessions → POST /api/purchases
+//      purchases テーブルに残るので、/history の購入履歴とランキングに反映されます。
+//      デモの見せ場がここなので、通常はこの経路を使ってください。
+//   2. Stripe のテスト決済（VITE_STRIPE_API_URL を設定したときだけ）
+//      決済ページへ飛ぶため、インターネットと Cloudflare Worker が必要です。
+//      この経路では DB に記録されません。展示では使わない想定です。
+//   3. 仮の成功（API にも繋がらないとき）
+//      0.9 秒待って成功を返すだけ。体験を止めないための退避です。
 // =====================================================================
+
+import { createPurchase, createSession } from './holoApi'
 
 export type OrderLine = { id: string; name: string; price: number; count: number }
 export type PurchaseResult =
@@ -15,6 +24,26 @@ export type PurchaseResult =
 const API_URL = (import.meta.env.VITE_STRIPE_API_URL as string | undefined)?.replace(/\/$/, '')
 
 export async function submitPurchase(lines: OrderLine[]): Promise<PurchaseResult> {
+  // ---- 1. HOLO HOUSE の API に記録する（既定の経路） ----
+  if (!API_URL) {
+    try {
+      const sessionId = await createSession()
+      // count 個ぶん item_id を並べて送る。金額は送らない（サーバが items.price を複製する）
+      const itemIds: number[] = []
+      for (const line of lines) {
+        const id = Number(line.id)
+        if (!Number.isInteger(id)) throw new Error('商品IDが本データのものではありません')
+        for (let i = 0; i < line.count; i++) itemIds.push(id)
+      }
+      const { total } = await createPurchase(sessionId, itemIds)
+      return { ok: true, orderId: `HH-${String(sessionId).padStart(4, '0')}`, total }
+    } catch (err) {
+      console.warn('[holo] API への記録に失敗しました。仮の購入で続行します', err)
+      // 下の「仮の実装」へ落ちる
+    }
+  }
+
+  // ---- 2. Stripe のテスト決済（VITE_STRIPE_API_URL を設定したときだけ） ----
   if (API_URL) {
     try {
       const returnUrl = `${window.location.origin}${window.location.pathname}?screen=H07`
