@@ -6,10 +6,16 @@ import { createHouseModel } from './houseModel'
 const requestedScreen = new URLSearchParams(window.location.search).get('screen')
 if (requestedScreen === 'H02') {
   await import('./h02')
+} else if (requestedScreen === 'H03') {
+  await import('./h03')
 } else if (requestedScreen === 'H04') {
   await import('./h04')
 } else if (requestedScreen === 'H05') {
   await import('./h05')
+} else if (requestedScreen === 'H06') {
+  await import('./h06')
+} else if (requestedScreen === 'H07') {
+  await import('./h07')
 } else {
 
 const app = document.querySelector<HTMLDivElement>('#app')!

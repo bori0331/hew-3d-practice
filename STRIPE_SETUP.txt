@@ -1,0 +1,26 @@
+HOLO HOUSE  Stripe 接続のしかた（テスト決済）
+
+[しくみ]
+  H-07「確定」→ stripe-server（Cloudflare Worker）が Stripe の決済ページを作る
+  → Stripe の画面でカード入力 → ?screen=H07&session_id=… で戻る → 支払い確認 → 「購入が完了しました」
+  秘密鍵はサーバーだけに置く。金額はサーバー側で CATALOG から計算し直す。
+  VITE_STRIPE_API_URL が空なら、今まで通りの仮の購入で動く。
+
+[1] Stripe のテスト用秘密鍵を用意
+  https://dashboard.stripe.com/test/apikeys の「シークレットキー」（sk_test_...）
+
+[2] サーバーを公開（Cloudflare の無料アカウントが必要）
+  cd stripe-server
+  wrangler.toml の ALLOWED_ORIGIN を自分の https://<ユーザー名>.github.io に書き換え
+    （ローカル確認だけなら http://localhost:5173）
+  npx wrangler login
+  npx wrangler secret put STRIPE_SECRET_KEY     ← sk_test_... を貼る
+  npx wrangler deploy                           ← https://hew-stripe-server.xxx.workers.dev が出る
+
+[3] サイトに URL を設定
+  ローカル：.env.example を .env.local にコピーして VITE_STRIPE_API_URL= に上の URL
+  GitHub Pages：リポジトリの Settings → Secrets and variables → Actions → Variables
+                に VITE_STRIPE_API_URL を追加
+
+[4] テスト
+  カード番号 4242 4242 4242 4242 / 有効期限は未来の日付 / CVC は任意の3桁

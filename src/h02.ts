@@ -1,5 +1,6 @@
 import './h02.css'
 import * as THREE from 'three'
+import { createHouse, ROOM } from './houseModel'
 
 type Genre = {
   name: string
@@ -87,79 +88,13 @@ scene.add(fillLight)
 function makeHouse(style: Genre['style']) {
   const group = new THREE.Group()
 
-  let wallColor = 0xe7e2d8
-  let roofColor = 0x283f48
-  let trimColor = 0x343b3d
-  if (style === 'natural') {
-    wallColor = 0xd7bd91
-    roofColor = 0x527b68
-    trimColor = 0x594631
-  }
-  if (style === 'japanese') {
-    wallColor = 0xd9d2c3
-    roofColor = 0x343b43
-    trimColor = 0x5a4537
-  }
-
-  const wall = new THREE.MeshStandardMaterial({ color: wallColor, roughness: 0.8 })
-  const roof = new THREE.MeshStandardMaterial({ color: roofColor, roughness: 0.7 })
-  const trim = new THREE.MeshStandardMaterial({ color: trimColor, roughness: 0.75 })
-  const glass = new THREE.MeshStandardMaterial({ color: 0x83d7d0, roughness: 0.25, metalness: 0.1 })
-
-  const base = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.16, 1.9), trim)
-  base.position.y = 0.08
-  group.add(base)
-
-  const body = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.45, 1.65), wall)
-  body.position.y = 0.88
-  group.add(body)
-
-  if (style === 'japanese') {
-    const roofBox = new THREE.Mesh(new THREE.BoxGeometry(2.75, 0.18, 2.15), roof)
-    roofBox.position.y = 1.72
-    group.add(roofBox)
-    const upperRoof = new THREE.Mesh(new THREE.ConeGeometry(1.85, 0.8, 4), roof)
-    upperRoof.rotation.y = Math.PI / 4
-    upperRoof.position.y = 2.18
-    group.add(upperRoof)
-  } else {
-    const roofGeo = new THREE.BufferGeometry()
-    const vertices = new Float32Array([
-      -1.3, 1.62, -1.02, 0, 2.5, -1.02, 0, 2.5, 1.02,
-      -1.3, 1.62, -1.02, 0, 2.5, 1.02, -1.3, 1.62, 1.02,
-      1.3, 1.62, -1.02, 1.3, 1.62, 1.02, 0, 2.5, 1.02,
-      1.3, 1.62, -1.02, 0, 2.5, 1.02, 0, 2.5, -1.02,
-    ])
-    roofGeo.setAttribute('position', new THREE.BufferAttribute(vertices, 3))
-    roofGeo.computeVertexNormals()
-    group.add(new THREE.Mesh(roofGeo, roof))
-  }
-
-  const windowGeometry = new THREE.BoxGeometry(0.48, 0.55, 0.045)
-  for (const x of [-0.62, 0.62]) {
-    const windowMesh = new THREE.Mesh(windowGeometry, glass)
-    windowMesh.position.set(x, 0.95, 0.84)
-    group.add(windowMesh)
-  }
-
-  const door = new THREE.Mesh(new THREE.BoxGeometry(0.43, 0.88, 0.06), trim)
-  door.position.set(0, 0.53, 0.86)
-  group.add(door)
-
-  if (style === 'natural') {
-    const postMaterial = new THREE.MeshStandardMaterial({ color: 0x8c6845, roughness: 0.85 })
-    for (const x of [-1.18, 1.18]) {
-      const post = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.6, 0.12), postMaterial)
-      post.position.set(x, 0.88, 1.0)
-      group.add(post)
-    }
-  }
-
-  if (style === 'modern') {
-    const canopy = new THREE.Mesh(new THREE.BoxGeometry(2.65, 0.12, 0.65), trim)
-    canopy.position.set(0, 1.68, 1.05)
-    group.add(canopy)
-  }
+  // H-03 と共通の家モデル（houseModel.ts）を、小さくして置く。
+  // 選んだ家がそのまま H-03 で分解されるので、見た目がつながる。
+  const { group: house } = createHouse(style, { detail: 'light' })
+  const houseScale = 0.48
+  house.scale.setScalar(houseScale)
+  house.position.y = ROOM.thickness * houseScale // 床の厚みの分だけ持ち上げて、地面の円盤にのせる
+  group.add(house)
 
   const ground = new THREE.Mesh(
     new THREE.CircleGeometry(1.9, 48),
@@ -284,8 +219,11 @@ stage.addEventListener('pointerdown', (event) => {
     isHolding = true
     holdTimer = window.setTimeout(() => {
       if (isHolding) {
-        message.textContent = 'ジャンルを決定しました。H-03への接続準備ができています。'
+        const selectedGenre = genres[selectedIndex]
+        sessionStorage.setItem('holoHouseSelectedGenre', JSON.stringify(selectedGenre))
+        message.textContent = `「${selectedGenre.name}」を選択しました。部屋を準備しています...`
         isHolding = false
+        window.setTimeout(() => { window.location.href = `${window.location.pathname}?screen=H03` }, 450)
       }
     }, 1000)
   }

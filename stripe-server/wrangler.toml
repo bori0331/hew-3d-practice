@@ -1,0 +1,10 @@
+name = "hew-stripe-server"
+main = "worker.ts"
+compatibility_date = "2026-12-01"
+
+[vars]
+# GitHub Pages の公開元（末尾のスラッシュなし）。自分のユーザー名に書き換えてください。
+ALLOWED_ORIGIN = "http://localhost:5173"
+
+# 秘密鍵はここに書かず、次のコマンドで登録します：
+#   npx wrangler secret put STRIPE_SECRET_KEY

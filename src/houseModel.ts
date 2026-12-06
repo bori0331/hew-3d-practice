@@ -1,4 +1,357 @@
+// =====================================================================
+// 家モデル（H-02 と H-03 で共通）
+//   H-02：小さく置いて、外観を見せる（detail: 'light'）
+//   H-03：同じ家を大きく見せて、屋根と手前の壁を分解する（detail: 'full'）
+// 家は 6 つのパーツ（floor / left / right / back / front / ceiling）でできていて、
+// それぞれ独立した Group なので、あとから個別に動かしたり、壁紙・床を差し替えたりできます。
+// =====================================================================
 import * as THREE from 'three'
+import { cloneWithRepeat, createWallTextures, createWoodFloorTextures } from './h03Textures'
+import type { FloorTone } from './h03Textures'
+
+/** 部屋の大きさ（単位：メートル）。床の上面が y = 0、部屋の中心が x = z = 0。 */
+export const ROOM = { width: 5.4, depth: 4.4, height: 2.8, thickness: 0.15 }
+
+export type HouseStyle = 'modern' | 'natural' | 'japanese'
+export type PartName = 'floor' | 'left' | 'right' | 'back' | 'front' | 'ceiling'
+
+/** ジャンルごとの色。内装（wall/ceiling/floor）は自然な白、外装（exterior/roof/trim）はジャンルの色。 */
+type StyleSpec = { wall: number; ceiling: number; floor: FloorTone; exterior: number; roof: number; trim: number }
+const STYLES: Record<HouseStyle, StyleSpec> = {
+  modern: { wall: 0xf4f5f6, ceiling: 0xfbfbfb, floor: { hue: 30, saturation: 11, lightness: 50 }, exterior: 0xe7e2d8, roof: 0x283f48, trim: 0x343b3d },
+  natural: { wall: 0xf6f2ea, ceiling: 0xfaf9f6, floor: { hue: 32, saturation: 42, lightness: 50 }, exterior: 0xd7bd91, roof: 0x527b68, trim: 0x594631 },
+  japanese: { wall: 0xf3eee2, ceiling: 0xf9f7f1, floor: { hue: 28, saturation: 46, lightness: 36 }, exterior: 0xd9d2c3, roof: 0x343b43, trim: 0x5a4537 },
+}
+
+/** 保存データなどから来た文字列を、安全に HouseStyle にする。 */
+export function normalizeStyle(value: string | undefined): HouseStyle {
+  return value === 'modern' || value === 'natural' || value === 'japanese' ? value : 'natural'
+}
+
+export type HousePart = {
+  name: PartName
+  group: THREE.Group // これを動かすとパーツ全体が動く
+  home: THREE.Vector3 // 組み上がっているときの位置
+  materials: THREE.Material[] // このパーツのマテリアル（透明化に使う）
+  edgeMaterial: THREE.LineBasicMaterial // 透明になっても形が分かるようにする輪郭線
+}
+
+export type House = {
+  group: THREE.Group
+  parts: Record<PartName, HousePart>
+  list: HousePart[]
+  dispose(): void
+}
+
+export type HouseOptions = { detail: 'light' | 'full'; maxAnisotropy?: number }
+
+type Hole = { x: number; y: number; width: number; height: number } // 壁にあける穴（壁の中心からの位置）
+type MeshOptions = { edges?: boolean; cast?: boolean; name?: string }
+
+const SKIN = 0.03 // 壁の外側にはる「外装」の厚み
+const vec = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z)
+
+export function createHouse(styleName: HouseStyle, options: HouseOptions): House {
+  const style = STYLES[styleName]
+  const full = options.detail === 'full'
+  const { width: W, depth: D, height: H, thickness: T } = ROOM
+
+  const root = new THREE.Group()
+  const disposables: { dispose(): void }[] = []
+  const list: HousePart[] = []
+  const parts = {} as Record<PartName, HousePart>
+
+  const wallTextures = createWallTextures(options.maxAnisotropy ?? 1)
+  disposables.push(wallTextures.map, wallTextures.bumpMap)
+
+  // 影を落とすパーツ。手前の壁・右の壁・天井は、あとで透明になって離れるので落とさない
+  // （天井の影の代わりは、下の shadowProxy が受け持つ）
+  const castsShadow: Record<PartName, boolean> = { floor: true, left: true, back: true, front: false, right: false, ceiling: false }
+
+  // ---- 部品づくりの小さな道具 ----
+  function createPart(name: PartName, center: THREE.Vector3): HousePart {
+    const group = new THREE.Group()
+    group.position.copy(center)
+    root.add(group)
+    const edgeMaterial = new THREE.LineBasicMaterial({ color: 0x66767d, transparent: true, opacity: 0, depthWrite: false })
+    disposables.push(edgeMaterial)
+    const part: HousePart = { name, group, home: center.clone(), materials: [], edgeMaterial }
+    parts[name] = part
+    list.push(part)
+    return part
+  }
+
+  /** メッシュを追加。position は「家全体での位置」で指定する。 */
+  function addMesh(part: HousePart, geometry: THREE.BufferGeometry, material: THREE.Material | THREE.Material[], position: THREE.Vector3, opts: MeshOptions = {}) {
+    const mesh = new THREE.Mesh(geometry, material)
+    mesh.position.copy(position).sub(part.home)
+    mesh.castShadow = opts.cast ?? castsShadow[part.name]
+    mesh.receiveShadow = true
+    if (opts.name) mesh.name = opts.name
+    part.group.add(mesh)
+    disposables.push(geometry)
+    for (const m of Array.isArray(material) ? material : [material]) {
+      if (!part.materials.includes(m)) {
+        part.materials.push(m)
+        disposables.push(m)
+      }
+    }
+    if (full && opts.edges) {
+      const edges = new THREE.LineSegments(new THREE.EdgesGeometry(geometry, 30), part.edgeMaterial)
+      edges.position.copy(mesh.position)
+      part.group.add(edges)
+      disposables.push(edges.geometry)
+    }
+    return mesh
+  }
+
+  const box = (x: number, y: number, z: number) => new THREE.BoxGeometry(x, y, z)
+
+  /** 塗装壁のマテリアル（PBR）。repeat は模様の繰り返し回数。 */
+  function paint(color: number, roughness: number, repeatX: number, repeatY: number) {
+    const map = cloneWithRepeat(wallTextures.map, repeatX, repeatY)
+    const bumpMap = cloneWithRepeat(wallTextures.bumpMap, repeatX, repeatY)
+    disposables.push(map, bumpMap)
+    return new THREE.MeshStandardMaterial({ color, roughness, metalness: 0, map, bumpMap, bumpScale: 0.5 })
+  }
+  /** 押し出しで作る壁は模様が「メートル単位」なので、繰り返し回数はタイル1枚の大きさで決まる */
+  const wallRepeat = 1 / wallTextures.metersPerTile
+  const solid = (color: number, roughness: number) => new THREE.MeshStandardMaterial({ color, roughness, metalness: 0 })
+  const whiteTrim = () => solid(0xfbfbf9, 0.45) // 巾木・窓枠（少しつや有りの白）
+  const glassMaterial = () => {
+    const glass = new THREE.MeshStandardMaterial({ color: 0x9fdcd6, roughness: 0.12, metalness: 0.1, transparent: true, opacity: 0.45, depthWrite: false })
+    glass.userData.glass = true // 透明化の処理で、ガラスは最初から透明扱いにするための目印
+    glass.userData.baseOpacity = 0.45
+    return glass
+  }
+
+  /** 穴あきの壁（長方形）。幅 width × 高さ height × 厚み depth、原点が中心。 */
+  function wallGeometry(width: number, height: number, depth: number, holes: Hole[]) {
+    const shape = new THREE.Shape()
+    shape.moveTo(-width / 2, -height / 2)
+    shape.lineTo(width / 2, -height / 2)
+    shape.lineTo(width / 2, height / 2)
+    shape.lineTo(-width / 2, height / 2)
+    shape.closePath()
+    for (const hole of holes) {
+      const path = new THREE.Path()
+      path.moveTo(hole.x - hole.width / 2, hole.y - hole.height / 2)
+      path.lineTo(hole.x + hole.width / 2, hole.y - hole.height / 2)
+      path.lineTo(hole.x + hole.width / 2, hole.y + hole.height / 2)
+      path.lineTo(hole.x - hole.width / 2, hole.y + hole.height / 2)
+      path.closePath()
+      shape.holes.push(path)
+    }
+    const geometry = new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: false })
+    geometry.translate(0, 0, -depth / 2)
+    return geometry
+  }
+
+  /**
+   * 1枚の壁＝「内側の白い塗装壁」＋「外側の外装」。
+   * angle は壁の向き：部屋の内側が +z を向く状態から回す（奥=0 / 手前=π / 左=π/2 / 右=-π/2）。
+   */
+  function buildWall(part: HousePart, o: { width: number; center: THREE.Vector3; angle: number; holes: Hole[]; inner: THREE.Material; outer: THREE.Material }) {
+    const inner = wallGeometry(o.width, H, T - SKIN, o.holes)
+    inner.translate(0, 0, SKIN / 2)
+    inner.rotateY(o.angle)
+    addMesh(part, inner, o.inner, o.center, { edges: true, name: 'wall-inner' })
+
+    const skin = wallGeometry(o.width, H, SKIN, o.holes)
+    skin.translate(0, 0, -T / 2 + SKIN / 2)
+    skin.rotateY(o.angle)
+    addMesh(part, skin, o.outer, o.center, { name: 'wall-outer' })
+  }
+
+  /** 窓：ガラス・窓枠・桟・窓台。zCenter は壁の中心の z、side は窓台を出す向き（+1 = +z 側）。 */
+  function addWindow(part: HousePart, w: { x: number; bottom: number; width: number; height: number; zCenter: number; sillSide: 1 | -1 }) {
+    const yc = w.bottom + w.height / 2
+    const f = 0.06
+    const frameDepth = T + 0.08
+    const trim = whiteTrim()
+    addMesh(part, box(w.width, w.height, 0.012), glassMaterial(), vec(w.x, yc, w.zCenter), { cast: false })
+    addMesh(part, box(w.width + f * 2, f, frameDepth), trim, vec(w.x, w.bottom + w.height + f / 2, w.zCenter))
+    addMesh(part, box(w.width + f * 2, f, frameDepth), trim, vec(w.x, w.bottom - f / 2, w.zCenter))
+    addMesh(part, box(f, w.height, frameDepth), trim, vec(w.x - w.width / 2 - f / 2, yc, w.zCenter))
+    addMesh(part, box(f, w.height, frameDepth), trim, vec(w.x + w.width / 2 + f / 2, yc, w.zCenter))
+    addMesh(part, box(0.04, w.height, 0.04), trim, vec(w.x, yc, w.zCenter)) // 縦の桟
+    addMesh(part, box(w.width, 0.04, 0.04), trim, vec(w.x, yc, w.zCenter)) // 横の桟
+    addMesh(part, box(w.width + 0.3, 0.04, 0.2), trim, vec(w.x, w.bottom - f - 0.02, w.zCenter + w.sillSide * (T / 2 + 0.06))) // 窓台
+  }
+
+  // ---------------------------------------------------------------
+  // 床：木目のフローリング（H-03 のみ）。外から見える側面は外装の色。
+  // ---------------------------------------------------------------
+  const floor = createPart('floor', vec(0, -T / 2, 0))
+  {
+    const sizeX = W + 2 * T
+    const sizeZ = D + 2 * T
+    const sideMaterial = solid(style.trim, 0.8)
+    let top: THREE.Material
+    if (full) {
+      const textures = createWoodFloorTextures(style.floor, options.maxAnisotropy ?? 1)
+      const repeat = new THREE.Vector2(sizeX / textures.metersPerTile, sizeZ / textures.metersPerTile)
+      for (const texture of [textures.map, textures.bumpMap, textures.roughnessMap]) {
+        texture.repeat.copy(repeat)
+        disposables.push(texture)
+      }
+      top = new THREE.MeshPhysicalMaterial({
+        color: 0xffffff,
+        map: textures.map,
+        bumpMap: textures.bumpMap,
+        bumpScale: 0.8,
+        roughnessMap: textures.roughnessMap,
+        roughness: 0.85,
+        clearcoat: 0.35,
+        clearcoatRoughness: 0.38,
+      })
+    } else {
+      // H-02 では床は外から見えないので、画像を作らず単色にして軽くする
+      top = solid(new THREE.Color().setHSL(style.floor.hue / 360, style.floor.saturation / 100, style.floor.lightness / 100).getHex(), 0.6)
+    }
+    // BoxGeometry の面の順番：+x, -x, +y(上), -y(下), +z, -z
+    addMesh(floor, box(sizeX, T, sizeZ), [sideMaterial, sideMaterial, top, sideMaterial, sideMaterial, sideMaterial], floor.home, { edges: true, name: 'floor' })
+  }
+
+  // ---------------------------------------------------------------
+  // 左・右の壁（窓なし）
+  // ---------------------------------------------------------------
+  for (const side of [-1, 1]) {
+    const part = createPart(side < 0 ? 'left' : 'right', vec(side * (W / 2 + T / 2), H / 2, 0))
+    buildWall(part, {
+      width: D,
+      center: part.home,
+      angle: side < 0 ? Math.PI / 2 : -Math.PI / 2,
+      holes: [],
+      inner: paint(style.wall, 0.92, wallRepeat, wallRepeat),
+      outer: paint(style.exterior, 0.85, wallRepeat, wallRepeat),
+    })
+    addMesh(part, box(0.03, 0.12, D), whiteTrim(), vec(side * (W / 2 - 0.015), 0.06, 0)) // 巾木
+  }
+
+  // ---------------------------------------------------------------
+  // 奥の壁：窓あり。窓の外には明るい空（H-03 のみ）
+  // ---------------------------------------------------------------
+  const back = createPart('back', vec(0, H / 2, -D / 2 - T / 2))
+  {
+    const win = { width: 2.0, height: 1.3, bottom: 0.95 }
+    buildWall(back, {
+      width: W + 2 * T,
+      center: back.home,
+      angle: 0,
+      holes: [{ x: 0, y: win.bottom + win.height / 2 - H / 2, width: win.width, height: win.height }],
+      inner: paint(style.wall, 0.92, wallRepeat, wallRepeat),
+      outer: paint(style.exterior, 0.85, wallRepeat, wallRepeat),
+    })
+    addMesh(back, box(W, 0.12, 0.03), whiteTrim(), vec(0, 0.06, -D / 2 + 0.015)) // 巾木
+    addWindow(back, { x: 0, ...win, zCenter: -D / 2 - T / 2, sillSide: 1 }) // 窓台は部屋の内側へ
+    if (full) {
+      // 窓の向こうの空。窓の外が背景と同化しないよう、ほんの少し青くする
+      const sky = new THREE.Mesh(new THREE.PlaneGeometry(win.width + 0.5, win.height + 0.4), new THREE.MeshBasicMaterial({ color: 0xe4effa, toneMapped: false }))
+      sky.position.set(0, win.bottom + win.height / 2 - back.home.y, -D / 2 - T - 0.25 - back.home.z)
+      back.group.add(sky)
+      back.materials.push(sky.material as THREE.Material)
+      disposables.push(sky.geometry, sky.material as THREE.Material)
+    }
+  }
+
+  // ---------------------------------------------------------------
+  // 手前の壁：ドアと窓が2つ（外観の顔になる壁）
+  // ---------------------------------------------------------------
+  const front = createPart('front', vec(0, H / 2, D / 2 + T / 2))
+  {
+    const door = { width: 1.0, height: 2.1, bottom: 0.03 } // 床との境目は少しだけ残す
+    const windows = [-1.7, 1.7].map((x) => ({ x, width: 1.2, height: 1.0, bottom: 1.0 }))
+    buildWall(front, {
+      width: W + 2 * T,
+      center: front.home,
+      angle: Math.PI,
+      holes: [
+        { x: 0, y: door.bottom + door.height / 2 - H / 2, width: door.width, height: door.height },
+        ...windows.map((w) => ({ x: w.x, y: w.bottom + w.height / 2 - H / 2, width: w.width, height: w.height })),
+      ],
+      inner: paint(style.wall, 0.92, wallRepeat, wallRepeat),
+      outer: paint(style.exterior, 0.85, wallRepeat, wallRepeat),
+    })
+    addMesh(front, box(door.width, door.height, 0.07), solid(style.trim, 0.7), vec(0, door.bottom + door.height / 2, D / 2 + T / 2)) // ドア
+    for (const w of windows) addWindow(front, { x: w.x, bottom: w.bottom, width: w.width, height: w.height, zCenter: D / 2 + T / 2, sillSide: -1 }) // 窓台は外側へ
+
+    if (styleName === 'natural') {
+      // ナチュラル：玄関先の木の柱
+      const post = solid(0x8c6845, 0.85)
+      for (const x of [-1, 1]) addMesh(front, box(0.14, H + 2 * T, 0.14), post, vec(x * (W / 2 + T - 0.1), H / 2, D / 2 + T + 0.38))
+    }
+    if (styleName === 'modern') {
+      // モダン：ドアの上のひさし
+      addMesh(front, box(2.4, 0.1, 0.85), solid(style.trim, 0.7), vec(0, 2.45, D / 2 + T + 0.4))
+    }
+  }
+
+  // ---------------------------------------------------------------
+  // 天井 ＋ 屋根（ひとまとめで上に持ち上がる）
+  // ---------------------------------------------------------------
+  const ceiling = createPart('ceiling', vec(0, H + T / 2, 0))
+  {
+    const sizeX = W + 2 * T
+    const sizeZ = D + 2 * T
+    const slabSide = solid(style.trim, 0.8)
+    const ceilingPaint = paint(style.ceiling, 0.97, sizeX / wallTextures.metersPerTile, sizeZ / wallTextures.metersPerTile)
+    addMesh(ceiling, box(sizeX, T, sizeZ), [slabSide, slabSide, slabSide, ceilingPaint, slabSide, slabSide], ceiling.home, { edges: true, name: 'ceiling' })
+
+    // 廻り縁（天井と壁の境目の細い板）
+    addMesh(ceiling, box(W, 0.08, 0.08), whiteTrim(), vec(0, H - 0.04, -D / 2 + 0.04))
+    for (const side of [-1, 1]) addMesh(ceiling, box(0.08, 0.08, D), whiteTrim(), vec(side * (W / 2 - 0.04), H - 0.04, 0))
+
+    const roofMaterial = solid(style.roof, 0.7)
+    if (styleName === 'japanese') {
+      // 和風：四方に傾く寄棟（よせむね）の屋根
+      const eaves = box(sizeX + 0.7, 0.16, sizeZ + 0.9)
+      addMesh(ceiling, eaves, roofMaterial, vec(0, H + T + 0.08, 0), { edges: true })
+      const pyramid = new THREE.ConeGeometry(Math.SQRT2, 1.0, 4, 1)
+      pyramid.rotateY(Math.PI / 4) // 底面を軸に平行な四角形にする
+      pyramid.scale(sizeX / 2 + 0.25, 1, sizeZ / 2 + 0.35)
+      pyramid.translate(0, 0.5, 0) // 底面が y=0 になるように
+      addMesh(ceiling, pyramid, roofMaterial, vec(0, H + T + 0.16, 0), { edges: true })
+    } else {
+      // モダン／ナチュラル：三角の切妻（きりづま）屋根。棟（てっぺん）は横方向。
+      const halfX = sizeX / 2 + 0.35
+      const halfZ = sizeZ / 2 + 0.5
+      const shape = new THREE.Shape()
+      shape.moveTo(-halfZ, 0)
+      shape.lineTo(halfZ, 0)
+      shape.lineTo(0, 1.15)
+      shape.closePath()
+      const roof = new THREE.ExtrudeGeometry(shape, { depth: halfX * 2, bevelEnabled: false })
+      roof.rotateY(Math.PI / 2) // 押し出す向きを x 方向にする
+      roof.translate(-halfX, 0, 0)
+      addMesh(ceiling, roof, roofMaterial, vec(0, H + T, 0), { edges: true })
+    }
+  }
+
+  // 天井が離れても、部屋の中の「窓から入る光と影」が変わらないよう、
+  // 見えない天井（影だけ落とす）を元の位置に残しておく。H-03 だけで使う。
+  if (full) {
+    const proxy = new THREE.Mesh(box(W + 2 * T, T, D + 2 * T), new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }))
+    proxy.position.set(0, H + T / 2, 0)
+    proxy.castShadow = true
+    proxy.name = 'ceiling-shadow-proxy'
+    root.add(proxy)
+    disposables.push(proxy.geometry, proxy.material as THREE.Material)
+  }
+
+  return {
+    group: root,
+    parts,
+    list,
+    dispose() {
+      for (const item of disposables) item.dispose()
+    },
+  }
+}
+
+// =====================================================================
+// 以下はチーム側で追加された createHouseModel（main.ts などで使用）
+// =====================================================================
 
 export function createHouseModel(cutaway = false) {
 const house = new THREE.Group()

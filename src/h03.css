@@ -1,0 +1,85 @@
+/* H-03：部屋の構造を見せる演出画面（白〜淡いグレー基調） */
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;600;700&family=Outfit:wght@300;400;500;600&display=swap');
+
+:root {
+  font-family: 'Outfit', 'Noto Sans JP', sans-serif;
+  color: #3c4a4d;
+  background: #f4f5f6;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  --teal: #20a89d;
+  --ink: #3c4a4d;
+  --ink-soft: #7b878a;
+  --bar-top: clamp(84px, 13vh, 118px); /* 3D表示エリアの上の余白（ヘッダー分） */
+  --bar-bottom: clamp(88px, 13vh, 112px); /* 3D表示エリアの下の余白（フッター分） */
+}
+* { box-sizing: border-box; }
+html, body, #app { width: 100%; height: 100%; min-width: 320px; margin: 0; overflow: hidden; background: #f4f5f6; }
+button { font: inherit; }
+
+.room-screen {
+  position: relative; width: 100%; height: 100vh; height: 100svh; min-height: 480px; overflow: hidden;
+  background: radial-gradient(ellipse at 50% 46%, #ffffff 0%, #f3f4f5 58%, #e6e8ea 100%);
+}
+
+/* ---- ヘッダー ---- */
+.room-header {
+  position: absolute; z-index: 3; top: 0; left: 0; width: 100%;
+  display: flex; align-items: flex-start; justify-content: space-between;
+  padding: clamp(16px, 3vh, 30px) clamp(20px, 4vw, 56px); pointer-events: none;
+}
+.room-logo {
+  padding: 10px 18px; border: 1px solid rgba(32, 168, 157, .7); border-radius: 10px;
+  color: var(--teal); background: rgba(255, 255, 255, .72);
+  font: 300 clamp(16px, 1.7vw, 24px) 'Outfit', sans-serif; letter-spacing: .2em;
+}
+.room-heading { position: absolute; left: 50%; top: clamp(14px, 2.4vh, 26px); transform: translateX(-50%); text-align: center; white-space: nowrap; }
+.room-heading h1 { margin: 0; color: var(--ink); font: 700 clamp(22px, 2.8vw, 38px) 'Noto Sans JP', sans-serif; letter-spacing: .14em; }
+.room-heading p { margin: 8px 0 0; color: var(--ink-soft); font: 400 clamp(10px, 1vw, 13px) 'Noto Sans JP', sans-serif; letter-spacing: .08em; }
+.room-code { margin-top: 12px; color: rgba(32, 168, 157, .85); font-size: 12px; letter-spacing: .16em; }
+
+/* ---- 3D表示エリア（ヘッダーとフッターの間）。ここに canvas が入る ---- */
+.room-stage { position: absolute; z-index: 1; left: 0; right: 0; top: var(--bar-top); bottom: var(--bar-bottom); overflow: hidden; }
+.room-canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+
+/* ---- フッター ---- */
+.room-footer {
+  position: absolute; z-index: 4; left: 0; right: 0; bottom: clamp(18px, 3vh, 30px);
+  display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 0 clamp(20px, 4vw, 56px);
+}
+.room-nav {
+  display: flex; align-items: center; justify-content: center; gap: 14px; min-width: 150px; padding: 10px 19px;
+  border: 2px solid var(--teal); border-radius: 4px; color: var(--teal); background: rgba(255, 255, 255, .86);
+  font: 300 20px 'Outfit', sans-serif; letter-spacing: .12em; cursor: pointer; transition: background .2s, box-shadow .2s, opacity .2s;
+}
+.room-nav span { font-size: 34px; line-height: 20px; }
+.room-nav:hover:not(:disabled) { background: rgba(32, 168, 157, .12); box-shadow: 0 0 18px rgba(32, 168, 157, .22); }
+.room-nav:disabled { opacity: .38; cursor: default; }
+
+.room-status { display: flex; flex-direction: column; align-items: center; gap: 9px; min-width: 0; }
+.room-phase { margin: 0; color: var(--ink); font: 500 clamp(11px, 1.1vw, 14px) 'Noto Sans JP', sans-serif; letter-spacing: .08em; text-align: center; }
+.room-progress { width: clamp(120px, 22vw, 280px); height: 3px; border-radius: 2px; background: rgba(60, 74, 77, .14); overflow: hidden; }
+.room-progress i { display: block; width: 0; height: 100%; background: var(--teal); }
+.room-replay {
+  padding: 3px 12px; border: 0; border-bottom: 1px solid rgba(60, 74, 77, .45); background: none;
+  color: var(--ink-soft); font: 400 12px 'Noto Sans JP', sans-serif; cursor: pointer;
+}
+.room-replay:hover { color: var(--ink); }
+.room-replay[hidden] { display: inline-block; visibility: hidden; } /* 場所は確保して、表示切替でレイアウトがずれないようにする */
+
+.room-message { position: absolute; z-index: 5; left: 50%; bottom: 2px; transform: translateX(-50%); margin: 0; color: #c0489a; font: 12px 'Noto Sans JP', sans-serif; white-space: nowrap; }
+
+/* ---- スマホ（狭い画面） ---- */
+@media (max-width: 760px) {
+  .room-logo { font-size: 14px; padding: 8px 12px; }
+  .room-code { display: none; }
+  .room-heading { top: 70px; }
+  .room-heading h1 { font-size: 21px; }
+  .room-heading p { display: none; }
+  :root { --bar-top: 112px; --bar-bottom: 118px; }
+  .room-footer { flex-wrap: wrap; justify-content: space-between; row-gap: 10px; }
+  .room-status { order: -1; width: 100%; }
+  .room-nav { min-width: 104px; padding: 8px 10px; font-size: 15px; }
+  .room-message { white-space: normal; text-align: center; width: 90%; }
+}

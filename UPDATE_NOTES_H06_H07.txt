@@ -1,0 +1,34 @@
+HOLO HOUSE H-06 / H-07 update notes
+
+[流れ（遷移図どおり）]
+  (H-05 または メニューの「購入」) → H-06 購入選択 ⇄ H-07 購入確認
+  H-06 → H-07 : 「決定」 または NEXT（1つ以上選んだとき）
+  H-07 → H-06 : 「戻る」 または PREV（選んだ内容はそのまま残る）
+  H-07 「確定」: 購入内容を送信 → 完了の返事 → 「購入が完了しました」を表示
+                完了後は「最初の画面へ」 または NEXT で H-01 へ
+  H-06 / H-07 とも、30 秒操作がなければ H-01 へ戻る（残り 10 秒で案内表示）
+
+[追加したファイル]
+- src/h06.ts          H-06 購入選択（カテゴリ絞り込み / カードで選択 / 小計 / 決定）
+- src/h07.ts          H-07 購入確認（一覧 / 合計 / 確定 / 戻る / 完了表示）
+- src/shop.css        H-06・H-07 共通の見た目（H-02 と同じ暗色＋ティール）
+- src/shopData.ts     商品カタログ（仮）・H-05 から受け取る口・選択の受け渡し・金額表示・仮アイコン
+- src/navigation.ts   画面移動（goToScreen('H07') など）。H-05 を作ったら AVAILABLE の H05 を true にする
+- src/idleReturn.ts   30 秒で H-01 に戻る仕組み
+- src/purchaseApi.ts  購入内容の送信（今は仮：0.9 秒待って成功）。本物のサーバーができたら中身だけ fetch にする
+
+[既存ファイルの変更]
+- src/main.ts   ?screen=H06 / ?screen=H07 の分岐を 4 行追加しただけ（H-01・H-02・H-03 の処理は変更なし）
+
+[変更していないもの]
+- H-01 / H-02 / H-03 のコード、src/style.css、h02.css、h03.css、package.json、vite.config.ts
+
+[H-05 チームへ：配置した品の渡し方]
+  sessionStorage の 'holoHousePlacedItems' に、次の JSON を保存してから H-06 へ移動する：
+    [{"id":"tansu","count":1},{"id":"floor-lamp","count":2}]
+  id は src/shopData.ts の CATALOG の id（床 / 壁紙 / 家具 / 外装 / 庭 の 8 品が仮で入っている）。
+  商品の追加・価格変更・画像（imageUrl）の指定は CATALOG を編集する。
+  保存が無いときは、H-06 にサンプル商品が出る（画面上に注意書きあり）。
+
+[確認用の入口]
+  npm run dev → URL の末尾に ?screen=H06 または ?screen=H07

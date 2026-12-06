@@ -1,0 +1,45 @@
+HOLO HOUSE H-03 update notes
+
+[流れ]
+  H-02 で家を選ぶ → H-03 でその家が分解する → （H-04 で残った壁紙と床を変える：未作成）
+
+[H-03 の演出]
+- STEP 1  H-02 で選んだ家の外観を表示（H-02 と同じ家モデル）
+- STEP 2  屋根（天井）・手前の壁・右の壁が、それぞれ別方向へ分解（上 / 手前 / 右）
+- STEP 3  分解と同時に、その 3 つが透明になる（最終 opacity 0.08 + 輪郭線）
+          カメラは正面から右手前へ回り込み、部屋の中を見下ろす
+- 残る「床・左の壁・奥の壁」は動かさず不透明のまま。H-04 で壁紙・床を変える対象になる。
+- 完了すると NEXT が押せるようになる。H-04 は未作成なので「準備中」の表示だけ出る。
+
+[ファイル]
+- src/houseModel.ts   ★新規  H-02 と H-03 で共通の家モデル。
+                      floor / left / right / back / front / ceiling の 6 パーツ（それぞれ独立した Group）。
+                      detail:'light'（H-02 用・軽い）と 'full'（H-03 用・木目の床や影つき）がある。
+- src/h03.ts          H-03 本体（ライティング・分解/透明化アニメーション・カメラ）
+- src/h03.css         H-03 の見た目（白〜淡いグレー基調）
+- src/h03Textures.ts  木目の床・塗り壁のテクスチャをコードで生成（画像ファイル不要）
+- src/h03Next.ts      H-04 への接続だけを分離（H04_READY を true にして遷移先を書く）
+
+[既存ファイルの変更]
+- src/h02.ts   ① makeHouse() の中身だけを houseModel.ts の家に差し替え（画面の配置・操作・文言は変更なし）
+               ② ホールド確定時に、選んだジャンルを sessionStorage に保存して ?screen=H03 へ移動
+- src/main.ts  ?screen=H03 のとき h03 を読み込む分岐を追加（H-01 本体の処理は変更なし）
+
+[変更していないもの]
+- src/style.css（H-01）/ src/h02.css（H-02）/ package.json / package-lock.json / vite.config.ts / index.html
+
+[H-04 を作るとき]
+- house.parts.floor / left / back が残るパーツ。名前付きメッシュ：
+  'floor'（床の木目は 6 面マテリアルの上面 = index 2）/ 'wall-inner'（壁の内側の塗装壁）
+  マテリアルを差し替えれば壁紙・床を変えられる。
+- H-04 への遷移は src/h03Next.ts を編集する。
+
+[起動方法]
+  npm install
+  npm run dev
+  → H-01 → H-02 → 中央の家を 1 秒以上ホールド → H-03
+  H-03 だけ見たいとき： URL の末尾に ?screen=H03
+
+[演出を調整したいとき]  src/h03.ts の上のほうにある設定値
+  TIMING（開始時刻・長さ） / MOTION（動く距離・向き） / FINAL_OPACITY（最終的な透明度）
+  家の色・大きさは src/houseModel.ts の STYLES / ROOM
