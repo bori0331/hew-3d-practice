@@ -2,7 +2,7 @@
 // H-04 を作るときは、このファイルだけを書き換えれば OK（h03.ts は触らなくて済みます）。
 
 /** H-04 がまだ無い間は false。H-04 を作ったら true にします。 */
-export const H04_READY = false
+export const H04_READY = true
 
 /** H-03 の演出が終わったあとに呼ばれます。 */
 export function goToH04() {
