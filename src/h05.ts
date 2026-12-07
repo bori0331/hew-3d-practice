@@ -1,6 +1,8 @@
 import './h05.css'
 import * as THREE from 'three'
 import { createHouseModel } from './houseModel'
+import { goToScreen } from './navigation'
+import { CATALOG, PLACED_KEY, ensureCatalog } from './shopData'
 
 type FurnitureType = {
   id: string; name: string; note: string; width: number; depth: number; cost: number; stock: number; color: number; glyph: string
@@ -9,6 +11,61 @@ type PlacedFurniture = { id: number; type: FurnitureType; col: number; row: numb
 type HandLandmarker = {
   detectForVideo: (video: HTMLVideoElement, timestamp: number) => { landmarks: Array<Array<{ x: number; y: number }>> }
   close: () => void
+}
+
+// ---------------------------------------------------------------
+// H-06（購入選択）への受け渡し
+//   置いた家具を DB の商品に突き合わせて、sessionStorage に保存してから H-06 へ進みます。
+//   H-05 の家具は見た目用の種類（bed / desk など）なので、DB の商品名で対応を取ります。
+// ---------------------------------------------------------------
+const DB_NAME_HINT: Record<string, string> = {
+  bed: 'ベッド',
+  desk: 'テーブル',
+  shelf: '本棚',
+  chair: 'チェア',
+  rug: 'カーペット',
+  plant: '観葉植物',
+}
+
+async function finishPlacement() {
+  const placedPieces = pieces.filter((piece) => piece.placed)
+  if (placedPieces.length === 0) {
+    statusElement.textContent = '家具がまだ置かれていません。1つ以上置いてから進んでください'
+    return
+  }
+
+  await ensureCatalog() // DB から商品を読み込む（失敗しても退避データで続行）
+
+  const counts = new Map<string, number>()
+  const missing: string[] = []
+  for (const piece of placedPieces) {
+    const hint = DB_NAME_HINT[piece.type.id] ?? piece.type.name
+    const item = CATALOG.find((c) => c.name.includes(hint))
+    if (!item) {
+      if (!missing.includes(piece.type.name)) missing.push(piece.type.name)
+      continue
+    }
+    counts.set(item.id, (counts.get(item.id) ?? 0) + 1)
+  }
+
+  if (counts.size === 0) {
+    statusElement.textContent = '置いた家具が商品マスタに見つかりません。管理画面で登録してください'
+    return
+  }
+
+  const rows = [...counts].map(([id, count]) => ({ id, count }))
+  try {
+    sessionStorage.setItem(PLACED_KEY, JSON.stringify(rows))
+  } catch {
+    /* 保存できなくても H-06 はサンプルで動く */
+  }
+
+  if (missing.length > 0) {
+    console.warn('[holo] 商品マスタに無いため購入対象から外しました:', missing.join('、'))
+  }
+  if (!goToScreen('H06')) {
+    statusElement.textContent = '購入画面へ移動できませんでした'
+  }
 }
 
 const catalog: FurnitureType[] = [
@@ -541,7 +598,7 @@ document.querySelector('#h05-menu-close')!.addEventListener('click', () => openM
 menu.addEventListener('click', (event) => { if (event.target === menu) openMenu(false) })
 document.querySelector('#h05-menu-finish')!.addEventListener('click', () => {
   openMenu(false)
-  statusElement.textContent = '配置を保存しました。購入画面 H-06 は次の制作予定です'
+  void finishPlacement()
 })
 window.addEventListener('keydown', (event) => {
   if (event.key === 'Escape') openMenu(false)
@@ -552,7 +609,7 @@ window.addEventListener('keydown', (event) => {
 })
 document.querySelector<HTMLButtonElement>('#h05-rotate')!.addEventListener('click', rotateSelectedFurniture)
 document.querySelector('#h05-next')!.addEventListener('click', () => {
-  statusElement.textContent = '配置を保存しました。購入画面 H-06 は次の制作予定です'
+  void finishPlacement()
 })
 
 async function startHandCamera() {
