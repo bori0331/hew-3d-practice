@@ -63,6 +63,13 @@ let catalogLoaded = false
  */
 export async function ensureCatalog(): Promise<{ fromApi: boolean }> {
   if (catalogLoaded) return { fromApi: true }
+  // Stripe を使うとき（VITE_STRIPE_API_URL あり）は DB の商品に差し替えない。
+  // Stripe サーバーは下の退避データの id（floor-oak など）しか知らないため、
+  // DB の番号の id で送ると「不明な商品」になって決済ページが開かなくなる。
+  if (import.meta.env.VITE_STRIPE_API_URL) {
+    console.log('[holo] Stripe 決済モードなので、商品は退避データを使います')
+    return { fromApi: false }
+  }
   try {
     const [items, categories] = await Promise.all([fetchItems(), fetchCategories()])
     if (items.length === 0) return { fromApi: false }

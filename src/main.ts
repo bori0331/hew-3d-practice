@@ -31,7 +31,10 @@ app.innerHTML = `
     </header>
     <section class="content-panel" aria-label="待機画面">
       <div class="model-frame"><div id="model-view" aria-label="カメラが周囲を回る家モデル"></div></div>
-      <button class="detect-button" id="detect-button" type="button"><span class="step-number">01</span><span class="button-label">手を検出</span><span class="button-note" id="detect-status">タップして検出を開始</span></button>
+      <div class="entry-actions">
+        <button class="detect-button" id="detect-button" type="button"><span class="step-number">01</span><span class="button-label">手を検出</span><span class="button-note" id="detect-status">タップして検出を開始</span></button>
+        <button class="next-button" id="next-button" type="button">NEXT <span>→</span></button>
+      </div>
     </section>
   </main>
 `
@@ -135,6 +138,7 @@ function animate() {
 animate()
 
 const detectButton = document.querySelector<HTMLButtonElement>('#detect-button')!
+const nextButton = document.querySelector<HTMLButtonElement>('#next-button')!
 const detectStatus = document.querySelector<HTMLSpanElement>('#detect-status')!
 const detectLabel = detectButton.querySelector<HTMLSpanElement>('.button-label')!
 
@@ -207,6 +211,13 @@ function enterH02() {
   h02Url.searchParams.set('screen', 'H02')
   window.location.assign(h02Url)
 }
+
+nextButton.addEventListener('click', enterH02)
+window.addEventListener('keydown', (event) => {
+  if (event.key !== 'Enter' || event.repeat) return
+  event.preventDefault()
+  enterH02()
+})
 
 function detectHands(timestamp: number) {
   if (!isDetecting || !cameraVideo || !handLandmarker) return

@@ -491,3 +491,9 @@ function animate() {
   renderer.render(scene, camera)
 }
 animate()
+
+// ?category=garden のように指定されたら、そのタブを開いた状態で始める（H-05 の「外装・庭」から来たとき用）
+const requestedCategory = new URLSearchParams(window.location.search).get('category')
+if (requestedCategory === 'wall' || requestedCategory === 'floor' || requestedCategory === 'garden') {
+  document.querySelector<HTMLButtonElement>(`.h04-category[data-category="${requestedCategory}"]`)?.click()
+}

@@ -109,7 +109,7 @@ app.innerHTML = `
         <p class="h05-eyebrow">HOLO HOUSE / MENU</p><h2 id="h05-menu-title">カスタマイズ</h2>
         <a href="?screen=H04"><span>01</span><span>壁・床を選ぶ</span><span>↗</span></a>
         <a class="is-current" href="?screen=H05"><span>02</span><span>家具を配置</span><span>●</span></a>
-        <a href="?screen=H04"><span>03</span><span>外装・庭</span><span>↗</span></a>
+        <a href="?screen=H04&category=garden"><span>03</span><span>外装・庭</span><span>↗</span></a>
         <button id="h05-menu-finish" type="button"><span>04</span><span>購入へ進む</span><span>→</span></button>
       </section>
     </div>
