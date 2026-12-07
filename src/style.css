@@ -78,12 +78,19 @@ button { font: inherit; }
   font: 500 12px 'Noto Sans JP', sans-serif;
   letter-spacing: .12em;
 }
-.detect-button {
+.entry-actions {
   position: absolute;
   z-index: 2;
   right: clamp(20px, 4vw, 56px);
   bottom: clamp(22px, 5vh, 48px);
   width: min(360px, calc(100vw - 40px));
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.detect-button {
+  position: relative;
+  width: 100%;
   min-height: 116px;
   padding: 18px 24px;
   border: 1px solid rgba(223, 116, 214, .9);
@@ -98,6 +105,24 @@ button { font: inherit; }
 }
 .detect-button:hover { transform: translateY(-3px); background-color: rgba(255, 255, 255, .82); }
 .detect-button:disabled { cursor: progress; opacity: .72; }
+.next-button {
+  min-height: 46px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  border: 1px solid rgba(32, 183, 170, .82);
+  border-radius: 12px;
+  color: #138b83;
+  background: rgba(255, 255, 255, .64);
+  font: 600 13px 'Outfit', sans-serif;
+  letter-spacing: .2em;
+  cursor: pointer;
+  transition: transform .2s, background-color .2s;
+}
+.next-button:hover { transform: translateY(-2px); background-color: rgba(255, 255, 255, .9); }
+.next-button span { color: var(--teal); font-size: 17px; }
+.entry-actions button:focus-visible { outline: 3px solid var(--pink); outline-offset: 3px; }
 .button-label { font: 600 clamp(26px, 3vw, 36px)/1.25 'Noto Sans JP', sans-serif; letter-spacing: .08em; }
 .button-note { margin-top: 7px; color: #596d69; font: 12px 'Noto Sans JP', sans-serif; letter-spacing: .06em; }
 .step-number {
@@ -119,6 +144,8 @@ button { font: inherit; }
   .brand-frame { min-height: 52px; padding: 10px 14px; gap: 9px; }
   .brand-name { font-size: 17px; }
   .frame-caption { top: 82px; left: 18px; }
-  .detect-button { right: 16px; bottom: 18px; min-height: 96px; }
+  .entry-actions { right: 16px; bottom: 18px; width: min(360px, calc(100vw - 32px)); }
+  .detect-button { min-height: 96px; }
+  .next-button { min-height: 42px; }
   .button-label { font-size: 27px; }
 }
