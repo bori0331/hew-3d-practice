@@ -42,7 +42,7 @@ app.innerHTML = `
 
     <section class="shop-panel shop-panel--confirm" aria-label="購入内容の確認">
       <div class="confirm-list-box">
-        <p class="box-title">PURCHASE LIST ｜ 購入する商品</p>
+        <p class="box-title">購入する商品</p>
         <ul class="confirm-list" id="confirm-list"></ul>
       </div>
 
@@ -68,8 +68,8 @@ app.innerHTML = `
     </section>
 
     <nav class="shop-nav" aria-label="画面移動">
-      <button class="nav-arrow nav-prev" id="prev-button" type="button"><span>PREV</span></button>
-      <button class="nav-arrow nav-next" id="next-button" type="button" disabled><span>NEXT</span></button>
+      <button class="nav-arrow nav-prev" id="prev-button" type="button"><span>戻る</span></button>
+      <button class="nav-arrow nav-next" id="next-button" type="button" disabled><span>次へ</span></button>
     </nav>
     <p class="idle-notice" id="idle-notice" hidden></p>
     <p class="screen-message" id="screen-message" aria-live="polite"></p>

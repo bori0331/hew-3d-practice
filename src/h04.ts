@@ -51,8 +51,8 @@ export function mount(app: HTMLElement, flow: FlowApi): Mounted {
       <footer class="h04-bottom">
         <p class="h04-caption">壁・床・庭を選んで、家をコーディネート。</p>
         <nav class="h04-controls" aria-label="素材を切り替え">
-          <button class="h04-nav" id="h04-prev" type="button">←&nbsp; PREV</button>
-          <button class="h04-nav" id="h04-next" type="button">NEXT&nbsp; →</button>
+          <button class="h04-nav" id="h04-prev" type="button">戻る</button>
+          <button class="h04-nav" id="h04-next" type="button">次へ</button>
         </nav>
       </footer>
     </main>

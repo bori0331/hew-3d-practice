@@ -76,13 +76,13 @@ export function mount(app: HTMLElement, flow: FlowApi): Mounted {
       </header>
       <section class="room-stage" id="room-stage" aria-label="家を分解する3D表示"></section>
       <footer class="room-footer">
-        <button class="room-nav" id="prev-screen" type="button"><span>‹</span> PREV</button>
+        <button class="room-nav" id="prev-screen" type="button">戻る</button>
         <div class="room-status">
           <p class="room-phase" id="room-phase" aria-live="polite"></p>
           <div class="room-progress"><i id="room-progress"></i></div>
           <button class="room-replay" id="replay" type="button">もう一度見る</button>
         </div>
-        <button class="room-nav room-next" id="next-screen" type="button" disabled>NEXT <span>›</span></button>
+        <button class="room-nav room-next" id="next-screen" type="button" disabled>次へ</button>
       </footer>
       <p class="room-message" id="room-message" aria-live="polite"></p>
     </main>
@@ -248,8 +248,8 @@ export function mount(app: HTMLElement, flow: FlowApi): Mounted {
     currentPhase = phase
 
     const labels: Record<Phase, string> = {
-      assemble: 'STEP 1 ｜ 選んだ家',
-      separate: 'STEP 2・3 ｜ 屋根と手前の壁を分解しながら透明化',
+      assemble: '選んだ家',
+      separate: '屋根と手前の壁を外して、部屋の中を見せています',
       done: 'まもなく壁と床の選択へ進みます',
     }
     phaseText.textContent = labels[phase]

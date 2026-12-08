@@ -1,5 +1,6 @@
 import './h02.css'
 import * as THREE from 'three'
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 import { createHouse, ROOM } from './houseModel'
 import { disposeScene, type FlowApi, type Mounted } from './flow'
 
@@ -67,48 +68,102 @@ export function mount(app: HTMLElement, flow: FlowApi): Mounted {
   `
 
   const scene = new THREE.Scene()
-  scene.background = new THREE.Color(0x333333)
+  // 背景は画面の紙色と同じにして、家が「展示台の上の模型」のように見えるようにする
+  const paperColor = new THREE.Color(0xf3f0ea)
+  scene.background = paperColor
+  scene.fog = new THREE.Fog(paperColor, 18, 34) // 奥の地面を背景色へなじませる
 
-  const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 100)
+  const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 100)
   camera.position.set(0, 4.5, 16.5)
   camera.lookAt(0, 1.15, 0)
 
-  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false })
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, preserveDrawingBuffer: false })
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
   renderer.outputColorSpace = THREE.SRGBColorSpace
-  renderer.toneMapping = THREE.ACESFilmicToneMapping
-  renderer.toneMappingExposure = 1.15
+  renderer.toneMapping = THREE.AgXToneMapping // 白い壁が飛びにくく、色が写真っぽく落ち着く
+  renderer.toneMappingExposure = 1.05
+  renderer.shadowMap.enabled = true
+  renderer.shadowMap.type = THREE.VSMShadowMap // ふちのやわらかい影
 
   const stage = document.querySelector<HTMLDivElement>('#model-stage')!
   stage.prepend(renderer.domElement)
   renderer.domElement.className = 'stage-canvas'
 
-  scene.add(new THREE.HemisphereLight(0xffffff, 0x59636a, 2.1))
-  const keyLight = new THREE.DirectionalLight(0xfff1dc, 3)
-  keyLight.position.set(4, 8, 6)
-  scene.add(keyLight)
-  const fillLight = new THREE.DirectionalLight(0x55d8cc, 1.3)
-  fillLight.position.set(-5, 4, -4)
-  scene.add(fillLight)
+  // ---- 光：写真スタジオのような組み方 ----
+  // 環境光（反射のもと）。外部ファイルを使わずに、室内スタジオの光を作る
+  const pmrem = new THREE.PMREMGenerator(renderer)
+  const studio = new RoomEnvironment()
+  const environment = pmrem.fromScene(studio, 0.04)
+  scene.environment = environment.texture
+  scene.environmentIntensity = 0.55
+  studio.dispose()
+  pmrem.dispose()
+
+  // 太陽（左上から。家の右下にやわらかい影を落とす）
+  const sun = new THREE.DirectionalLight(0xfff0dd, 3.2)
+  sun.position.set(-6, 10, 7)
+  sun.castShadow = true
+  sun.shadow.mapSize.set(2048, 2048)
+  sun.shadow.camera.left = -9
+  sun.shadow.camera.right = 9
+  sun.shadow.camera.top = 7
+  sun.shadow.camera.bottom = -7
+  sun.shadow.camera.near = 1
+  sun.shadow.camera.far = 30
+  sun.shadow.radius = 9
+  sun.shadow.blurSamples = 16
+  sun.shadow.bias = -0.0005
+  scene.add(sun)
+  // 反対側からの弱い光（影側が真っ黒にならないように）
+  const fill = new THREE.DirectionalLight(0xe9f0ff, 0.6)
+  fill.position.set(6, 4, 5)
+  scene.add(fill)
+  // 空と地面の照り返し
+  scene.add(new THREE.HemisphereLight(0xffffff, 0xd8cdbb, 0.55))
+
+  // 影だけを受け止める透明な地面（3 軒共通）
+  const shadowCatcher = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.ShadowMaterial({ opacity: 0.22 }))
+  shadowCatcher.rotation.x = -Math.PI / 2
+  shadowCatcher.receiveShadow = true
+  scene.add(shadowCatcher)
+
+  const maxAnisotropy = renderer.capabilities.getMaxAnisotropy()
+
+  // 接地影の画像（中心が濃く、外へ向かって消える楕円）
+  const contactCanvas = document.createElement('canvas')
+  contactCanvas.width = contactCanvas.height = 128
+  const contactContext = contactCanvas.getContext('2d')!
+  const gradient = contactContext.createRadialGradient(64, 64, 8, 64, 64, 64)
+  gradient.addColorStop(0, 'rgba(40,36,30,0.55)')
+  gradient.addColorStop(0.55, 'rgba(40,36,30,0.18)')
+  gradient.addColorStop(1, 'rgba(40,36,30,0)')
+  contactContext.fillStyle = gradient
+  contactContext.fillRect(0, 0, 128, 128)
+  const contactShadowTexture = new THREE.CanvasTexture(contactCanvas)
 
   function makeHouse(style: Genre['style']) {
     const group = new THREE.Group()
 
-    // H-03 と共通の家モデル（houseModel.ts）を、小さくして置く。
+    // H-03 と共通の家モデル（houseModel.ts）。質感の出る詳細版（壁の凹凸・木目の床）を使う。
     // 選んだ家がそのまま H-03 で分解されるので、見た目がつながる。
-    const { group: house } = createHouse(style, { detail: 'light' })
+    const { group: house } = createHouse(style, { detail: 'full', maxAnisotropy })
     const houseScale = 0.48
     house.scale.setScalar(houseScale)
-    house.position.y = ROOM.thickness * houseScale // 床の厚みの分だけ持ち上げて、地面の円盤にのせる
+    house.position.y = ROOM.thickness * houseScale
+    // H-03 では外れていく壁と屋根も、ここでは家の一部なので影を落とす（ガラスは除く）
+    house.traverse((object) => {
+      if (!(object instanceof THREE.Mesh)) return
+      const materials = Array.isArray(object.material) ? object.material : [object.material]
+      object.castShadow = !materials.some((material) => material.userData.glass === true)
+      object.receiveShadow = true
+    })
     group.add(house)
 
-    const ground = new THREE.Mesh(
-      new THREE.CircleGeometry(1.9, 48),
-      new THREE.MeshBasicMaterial({ color: 0x3c4141 }),
-    )
-    ground.rotation.x = -Math.PI / 2
-    ground.position.y = -0.015
-    group.add(ground)
+    // 足元の接地影（家の真下だけ少し濃く。宙に浮いて見えないようにする）
+    const contact = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 3.0), new THREE.MeshBasicMaterial({ map: contactShadowTexture, transparent: true, depthWrite: false, opacity: 0.55 }))
+    contact.rotation.x = -Math.PI / 2
+    contact.position.y = 0.003
+    group.add(contact)
 
     return group
   }
@@ -122,9 +177,9 @@ export function mount(app: HTMLElement, flow: FlowApi): Mounted {
     z: index === 1 ? 0.8 : -2.2,
     scale: index === 1 ? 1.45 : 0.78,
     rotation: 0,
-    brightness: index === 1 ? 1 : 0.48,
+    brightness: index === 1 ? 1 : 0.78,
   }))
-  const modelBrightness = models.map((_, index) => index === 1 ? 1 : 0.48)
+  const modelBrightness = models.map((_, index) => index === 1 ? 1 : 0.78)
 
   // 暗さをアニメーションで変更できるよう、元の色を保存する
   models.forEach((model) => {
@@ -181,13 +236,13 @@ export function mount(app: HTMLElement, flow: FlowApi): Mounted {
         target.z = -2.2
         target.scale = 0.78
         target.rotation = -0.24
-        target.brightness = 0.48
+        target.brightness = 0.78
       } else {
         target.x = -4.1
         target.z = -2.2
         target.scale = 0.78
         target.rotation = 0.24
-        target.brightness = 0.48
+        target.brightness = 0.78
       }
     })
 
@@ -339,6 +394,7 @@ export function mount(app: HTMLElement, flow: FlowApi): Mounted {
       resizeObserver.disconnect()
       if (holdTimer !== undefined) window.clearTimeout(holdTimer)
       disposeScene(scene)
+      environment.dispose()
       renderer.dispose()
     },
     snapshot() {

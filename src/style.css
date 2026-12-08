@@ -1,151 +1,46 @@
-@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;600;700&family=Outfit:wght@300;400;500;600&display=swap');
+/* H-01：待機画面。共通の色・文字は theme.css */
+.waiting-screen { position: relative; width: 100%; height: 100vh; height: 100svh; overflow: hidden; background: var(--paper); }
 
-:root {
-  font-family: 'Outfit', 'Noto Sans JP', sans-serif;
-  color: #167f79;
-  background: #fff;
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-  --teal: #20b7aa;
-  --pink: #df74d6;
-  --glass: rgba(255, 255, 255, .66);
-}
-
-* { box-sizing: border-box; }
-html, body, #app { width: 100%; min-width: 320px; height: 100%; margin: 0; }
-body { min-height: 100vh; overflow: hidden; }
-button { font: inherit; }
-
-.waiting-screen {
-  position: relative;
-  width: 100%;
-  height: 100vh;
-  height: 100svh;
-  overflow: hidden;
-  background: #fff;
-}
-
-.content-panel, .model-frame, #model-view, #model-view canvas {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-}
+.content-panel, .model-frame, #model-view, #model-view canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .content-panel { overflow: hidden; }
 .model-frame { pointer-events: none; }
 #model-view canvas { display: block; }
 
-.topbar {
-  position: absolute;
-  z-index: 2;
-  top: clamp(18px, 3vh, 34px);
-  left: clamp(18px, 3vw, 42px);
-}
-.brand-frame, .detect-button {
-  background-color: var(--glass);
-  background-image:
-    linear-gradient(rgba(32, 183, 170, .10) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(32, 183, 170, .10) 1px, transparent 1px);
-  background-size: 14px 14px;
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
-  box-shadow: 0 8px 30px rgba(25, 59, 56, .10);
-}
-.brand-frame {
-  width: min(300px, 72vw);
-  min-height: 62px;
-  padding: 12px 18px;
-  border: 1px solid rgba(32, 183, 170, .72);
-  border-radius: 14px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-.brand-name {
-  color: #138b83;
-  font-family: 'Outfit', sans-serif;
-  font-size: clamp(17px, 2vw, 23px);
-  font-weight: 500;
-  letter-spacing: .14em;
-  white-space: nowrap;
-}
+.topbar { position: absolute; z-index: 2; top: var(--top); left: var(--side); }
+
 .frame-caption {
-  position: absolute;
-  top: clamp(96px, 14vh, 142px);
-  left: clamp(20px, 3vw, 44px);
-  color: rgba(22, 127, 121, .72);
-  font: 500 12px 'Noto Sans JP', sans-serif;
-  letter-spacing: .12em;
-}
-.entry-actions {
-  position: absolute;
-  z-index: 2;
-  right: clamp(20px, 4vw, 56px);
-  bottom: clamp(22px, 5vh, 48px);
-  width: min(360px, calc(100vw - 40px));
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-.detect-button {
-  position: relative;
-  width: 100%;
-  min-height: 116px;
-  padding: 18px 24px;
-  border: 1px solid rgba(223, 116, 214, .9);
-  border-radius: 16px;
-  color: #138b83;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  transition: transform .2s, background-color .2s, opacity .2s;
-}
-.detect-button:hover { transform: translateY(-3px); background-color: rgba(255, 255, 255, .82); }
-.detect-button:disabled { cursor: progress; opacity: .72; }
-.next-button {
-  min-height: 46px;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: 12px;
-  border: 1px solid rgba(32, 183, 170, .82);
-  border-radius: 12px;
-  color: #138b83;
-  background: rgba(255, 255, 255, .64);
-  font: 600 13px 'Outfit', sans-serif;
-  letter-spacing: .2em;
-  cursor: pointer;
-  transition: transform .2s, background-color .2s;
-}
-.next-button:hover { transform: translateY(-2px); background-color: rgba(255, 255, 255, .9); }
-.next-button span { color: var(--teal); font-size: 17px; }
-.entry-actions button:focus-visible { outline: 3px solid var(--pink); outline-offset: 3px; }
-.button-label { font: 600 clamp(26px, 3vw, 36px)/1.25 'Noto Sans JP', sans-serif; letter-spacing: .08em; }
-.button-note { margin-top: 7px; color: #596d69; font: 12px 'Noto Sans JP', sans-serif; letter-spacing: .06em; }
-.step-number {
-  position: absolute;
-  top: -15px;
-  left: 12px;
-  width: 34px;
-  height: 34px;
-  border: 1px solid var(--pink);
-  border-radius: 50%;
-  background: rgba(255, 255, 255, .8);
-  color: #bd58b4;
-  font-size: 14px;
-  line-height: 32px;
+  position: absolute; top: clamp(64px, 10vh, 96px); left: var(--side);
+  color: var(--ink-2); font: 400 12px var(--font-sans); letter-spacing: .12em;
 }
 
+.entry-actions {
+  position: absolute; z-index: 2; right: var(--side); bottom: clamp(22px, 5vh, 48px);
+  width: min(340px, calc(100vw - 40px)); display: flex; flex-direction: column; gap: 10px;
+}
+.detect-button {
+  position: relative; width: 100%; min-height: 112px; padding: 22px 24px 20px;
+  display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 6px;
+  border: 1px solid var(--line); border-radius: var(--radius-lg);
+  background: rgba(251, 250, 247, .92); box-shadow: var(--shadow); color: var(--ink);
+  text-align: left; transition: border-color .2s, opacity .2s;
+}
+.detect-button:hover { border-color: var(--ink); }
+.detect-button:disabled { cursor: progress; opacity: .72; }
+.step-number { color: var(--ink-3); font: 500 12px var(--font-sans); letter-spacing: .2em; }
+.button-label { font: 600 clamp(24px, 2.6vw, 30px)/1.3 var(--font-serif); letter-spacing: .1em; }
+.button-note { color: var(--ink-2); font: 400 12px var(--font-sans); letter-spacing: .06em; }
+
+.next-button {
+  min-height: 46px; display: flex; justify-content: center; align-items: center; gap: 12px;
+  border: 1px solid var(--ink); border-radius: var(--radius);
+  background: var(--ink); color: var(--paper);
+  font: 500 14px var(--font-sans); letter-spacing: .14em; transition: background .2s;
+}
+.next-button:hover { background: #000; }
+.next-button span { font-size: 15px; }
+
 @media (max-width: 640px) {
-  .topbar { top: 16px; left: 16px; }
-  .brand-frame { min-height: 52px; padding: 10px 14px; gap: 9px; }
-  .brand-name { font-size: 17px; }
-  .frame-caption { top: 82px; left: 18px; }
-  .entry-actions { right: 16px; bottom: 18px; width: min(360px, calc(100vw - 32px)); }
+  .entry-actions { right: 16px; bottom: 18px; width: min(340px, calc(100vw - 32px)); }
   .detect-button { min-height: 96px; }
-  .next-button { min-height: 42px; }
-  .button-label { font-size: 27px; }
+  .button-label { font-size: 24px; }
 }

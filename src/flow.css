@@ -1,7 +1,7 @@
 /* H-02 → H-03 → H-04 を 1 画面でつなぐ「映像」レイヤー */
-body.is-flow, body.is-flow #app { background: #111; }
+body.is-flow, body.is-flow #app { background: var(--paper); }
 
-.flow-shell { position: fixed; inset: 0; overflow: hidden; background: #111; }
+.flow-shell { position: fixed; inset: 0; overflow: hidden; background: var(--paper); }
 .flow-scene { position: absolute; inset: 0; }
 
 /* 各場面の入れ物。新しい場面はふわっと、古い場面はすっと暗くなる */
@@ -27,7 +27,7 @@ body.is-flow, body.is-flow #app { background: #111; }
 /* 映画の黒帯 */
 .flow-bars { position: fixed; inset: 0; z-index: 6; pointer-events: none; }
 .flow-bars > i {
-  position: absolute; left: 0; right: 0; height: 9vh; background: #0b0d0e;
+  position: absolute; left: 0; right: 0; height: 8vh; background: var(--ink);
   transition: transform .55s cubic-bezier(.65,0,.35,1);
 }
 .flow-bars > i:first-child { top: 0; transform: translateY(-100%); }
@@ -39,13 +39,13 @@ body.is-flow, body.is-flow #app { background: #111; }
   position: fixed; z-index: 7; left: 50%; top: 50%; pointer-events: none;
   display: grid; justify-items: center; gap: 10px;
   transform: translate(-50%, -50%); opacity: 0;
-  color: #fff; text-shadow: 0 2px 24px rgba(0,0,0,.45);
-  font-family: 'Outfit', 'Noto Sans JP', sans-serif;
+  color: #fff; text-shadow: 0 1px 18px rgba(0,0,0,.35);
+  font-family: var(--font-sans);
 }
-.flow-card-no { font: 300 clamp(44px, 7vw, 92px)/1 'Outfit', sans-serif; letter-spacing: .08em; }
-.flow-card-line { width: 0; height: 1px; background: #27b8ad; }
-.flow-card-title { font: 600 clamp(18px, 2.2vw, 28px) 'Noto Sans JP', sans-serif; letter-spacing: .2em; }
-.flow-card-en { font: 400 12px 'Outfit', sans-serif; letter-spacing: .5em; color: #9fe6df; }
+.flow-card-no { font: 500 clamp(40px, 6vw, 80px)/1 var(--font-serif); letter-spacing: .08em; }
+.flow-card-line { width: 0; height: 1px; background: currentColor; opacity: .7; }
+.flow-card-title { font: 600 clamp(18px, 2vw, 26px) var(--font-serif); letter-spacing: .28em; }
+.flow-card-en { display: none; }
 .flow-card.is-visible { animation: flow-card 1.9s cubic-bezier(.22,.61,.36,1) both; }
 .flow-card.is-visible .flow-card-line { animation: flow-line 1.9s cubic-bezier(.22,.61,.36,1) both; }
 @keyframes flow-card {
@@ -60,8 +60,8 @@ body.is-flow, body.is-flow #app { background: #111; }
   position: fixed; z-index: 8; left: 0; right: 0; top: 0; height: 3px;
   display: flex; gap: 4px; padding: 0 4px; pointer-events: none;
 }
-.flow-step { position: relative; flex: 1; background: rgba(127,140,142,.28); overflow: hidden; }
-.flow-step::after { content: ''; position: absolute; inset: 0; transform: scaleX(0); transform-origin: left; background: #27b8ad; transition: transform 1s ease; }
+.flow-step { position: relative; flex: 1; background: rgba(35,39,42,.1); overflow: hidden; }
+.flow-step::after { content: ''; position: absolute; inset: 0; transform: scaleX(0); transform-origin: left; background: var(--accent); transition: transform 1s ease; }
 .flow-step.is-current::after { transform: scaleX(var(--flow-progress, .08)); transition-duration: .25s; }
 .flow-step.is-done::after { transform: scaleX(1); }
 

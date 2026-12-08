@@ -8,6 +8,8 @@
 import * as THREE from 'three'
 import { cloneWithRepeat, createWallTextures, createWoodFloorTextures } from './h03Textures'
 import type { FloorTone } from './h03Textures'
+import { createConcreteTextures, createDoorTextures, createExteriorTextures, createRoofTextures } from './exteriorTextures'
+import type { ExteriorKind, RoofKind, SurfaceTextures } from './exteriorTextures'
 
 /** 部屋の大きさ（単位：メートル）。床の上面が y = 0、部屋の中心が x = z = 0。 */
 export const ROOM = { width: 5.4, depth: 4.4, height: 2.8, thickness: 0.15 }
@@ -16,11 +18,18 @@ export type HouseStyle = 'modern' | 'natural' | 'japanese'
 export type PartName = 'floor' | 'left' | 'right' | 'back' | 'front' | 'ceiling'
 
 /** ジャンルごとの色。内装（wall/ceiling/floor）は自然な白、外装（exterior/roof/trim）はジャンルの色。 */
-type StyleSpec = { wall: number; ceiling: number; floor: FloorTone; exterior: number; roof: number; trim: number }
+type StyleSpec = {
+  wall: number; ceiling: number; floor: FloorTone; exterior: number; roof: number; trim: number
+  /** 外壁・屋根の仕上げ（exteriorTextures.ts）と、ドアの色 */
+  siding: ExteriorKind; roofing: RoofKind; door: number
+}
 const STYLES: Record<HouseStyle, StyleSpec> = {
-  modern: { wall: 0xf4f5f6, ceiling: 0xfbfbfb, floor: { hue: 30, saturation: 11, lightness: 50 }, exterior: 0xe7e2d8, roof: 0x283f48, trim: 0x343b3d },
-  natural: { wall: 0xf6f2ea, ceiling: 0xfaf9f6, floor: { hue: 32, saturation: 42, lightness: 50 }, exterior: 0xd7bd91, roof: 0x527b68, trim: 0x594631 },
-  japanese: { wall: 0xf3eee2, ceiling: 0xf9f7f1, floor: { hue: 28, saturation: 46, lightness: 36 }, exterior: 0xd9d2c3, roof: 0x343b43, trim: 0x5a4537 },
+  // モダン：明るいグレーの外壁パネル + 濃いグレーの金属屋根
+  modern: { wall: 0xf4f5f6, ceiling: 0xfbfbfb, floor: { hue: 30, saturation: 11, lightness: 50 }, exterior: 0xdcd8d0, roof: 0x3a4549, trim: 0x343b3d, siding: 'panelSiding', roofing: 'standingSeam', door: 0x3b4144 },
+  // ナチュラル：生成りの横張りの板 + くすんだ緑のシングル屋根
+  natural: { wall: 0xf6f2ea, ceiling: 0xfaf9f6, floor: { hue: 32, saturation: 42, lightness: 50 }, exterior: 0xe2cfae, roof: 0x5d7464, trim: 0x6b5238, siding: 'lapSiding', roofing: 'shingle', door: 0x8a5f3c },
+  // 和風：砂色の塗り壁 + いぶし銀の瓦
+  japanese: { wall: 0xf3eee2, ceiling: 0xf9f7f1, floor: { hue: 28, saturation: 46, lightness: 36 }, exterior: 0xd8cfbd, roof: 0x4a5056, trim: 0x5a4537, siding: 'plaster', roofing: 'kawara', door: 0x5e4330 },
 }
 
 /** 保存データなどから来た文字列を、安全に HouseStyle にする。 */
@@ -63,6 +72,12 @@ export function createHouse(styleName: HouseStyle, options: HouseOptions): House
 
   const wallTextures = createWallTextures(options.maxAnisotropy ?? 1)
   disposables.push(wallTextures.map, wallTextures.bumpMap)
+  const anisotropy = options.maxAnisotropy ?? 1
+  const sidingTextures = createExteriorTextures(style.siding, anisotropy)
+  const roofTextures = createRoofTextures(style.roofing, anisotropy)
+  const doorTextures = createDoorTextures(anisotropy)
+  const concreteTextures = createConcreteTextures(anisotropy)
+  for (const set of [sidingTextures, roofTextures, doorTextures, concreteTextures]) disposables.push(set.map, set.bumpMap)
 
   // 影を落とすパーツ。手前の壁・右の壁・天井は、あとで透明になって離れるので落とさない
   // （天井の影の代わりは、下の shadowProxy が受け持つ）
@@ -114,6 +129,19 @@ export function createHouse(styleName: HouseStyle, options: HouseOptions): House
     disposables.push(map, bumpMap)
     return new THREE.MeshStandardMaterial({ color, roughness, metalness: 0, map, bumpMap, bumpScale: 0.5 })
   }
+  /** 質感つきのマテリアル。repeat は模様の繰り返し回数、rotation は模様の向き */
+  function textured(set: SurfaceTextures, color: number, roughness: number, repeatX: number, repeatY: number, bumpScale: number, rotation = 0) {
+    const map = cloneWithRepeat(set.map, repeatX, repeatY)
+    const bumpMap = cloneWithRepeat(set.bumpMap, repeatX, repeatY)
+    for (const texture of [map, bumpMap]) {
+      texture.center.set(0.5, 0.5)
+      texture.rotation = rotation
+    }
+    disposables.push(map, bumpMap)
+    return new THREE.MeshStandardMaterial({ color, roughness, metalness: 0, map, bumpMap, bumpScale })
+  }
+  /** 外壁（壁の形は「メートル単位」の UV なので、1 m あたりの繰り返し回数を渡す） */
+  const exterior = () => textured(sidingTextures, style.exterior, 0.86, 1 / sidingTextures.metersPerTile, 1 / sidingTextures.metersPerTile, 2.2)
   /** 押し出しで作る壁は模様が「メートル単位」なので、繰り返し回数はタイル1枚の大きさで決まる */
   const wallRepeat = 1 / wallTextures.metersPerTile
   const solid = (color: number, roughness: number) => new THREE.MeshStandardMaterial({ color, roughness, metalness: 0 })
@@ -224,7 +252,7 @@ export function createHouse(styleName: HouseStyle, options: HouseOptions): House
       angle: side < 0 ? Math.PI / 2 : -Math.PI / 2,
       holes: [],
       inner: paint(style.wall, 0.92, wallRepeat, wallRepeat),
-      outer: paint(style.exterior, 0.85, wallRepeat, wallRepeat),
+      outer: exterior(),
     })
     addMesh(part, box(0.03, 0.12, D), whiteTrim(), vec(side * (W / 2 - 0.015), 0.06, 0)) // 巾木
   }
@@ -241,7 +269,7 @@ export function createHouse(styleName: HouseStyle, options: HouseOptions): House
       angle: 0,
       holes: [{ x: 0, y: win.bottom + win.height / 2 - H / 2, width: win.width, height: win.height }],
       inner: paint(style.wall, 0.92, wallRepeat, wallRepeat),
-      outer: paint(style.exterior, 0.85, wallRepeat, wallRepeat),
+      outer: exterior(),
     })
     addMesh(back, box(W, 0.12, 0.03), whiteTrim(), vec(0, 0.06, -D / 2 + 0.015)) // 巾木
     addWindow(back, { x: 0, ...win, zCenter: -D / 2 - T / 2, sillSide: 1 }) // 窓台は部屋の内側へ
@@ -271,9 +299,15 @@ export function createHouse(styleName: HouseStyle, options: HouseOptions): House
         ...windows.map((w) => ({ x: w.x, y: w.bottom + w.height / 2 - H / 2, width: w.width, height: w.height })),
       ],
       inner: paint(style.wall, 0.92, wallRepeat, wallRepeat),
-      outer: paint(style.exterior, 0.85, wallRepeat, wallRepeat),
+      outer: exterior(),
     })
-    addMesh(front, box(door.width, door.height, 0.07), solid(style.trim, 0.7), vec(0, door.bottom + door.height / 2, D / 2 + T / 2)) // ドア
+    // ドア：木目と鏡板の彫り込み + 取っ手
+    const doorMaterial = textured(doorTextures, style.door, 0.62, 1, 1, 3)
+    addMesh(front, box(door.width, door.height, 0.07), doorMaterial, vec(0, door.bottom + door.height / 2, D / 2 + T / 2))
+    const handleMaterial = new THREE.MeshStandardMaterial({ color: 0xb9a27a, metalness: 0.85, roughness: 0.32 })
+    addMesh(front, box(0.035, 0.32, 0.045), handleMaterial, vec(0.36, 1.05, D / 2 + T + 0.04))
+    // 玄関ポーチの土間（コンクリート）
+    addMesh(front, box(1.9, 0.08, 0.95), textured(concreteTextures, 0xb8b3aa, 0.95, 2, 1, 1.5), vec(0, -T + 0.04, D / 2 + T + 0.47))
     for (const w of windows) addWindow(front, { x: w.x, bottom: w.bottom, width: w.width, height: w.height, zCenter: D / 2 + T / 2, sillSide: -1 }) // 窓台は外側へ
 
     if (styleName === 'natural') {
@@ -285,6 +319,23 @@ export function createHouse(styleName: HouseStyle, options: HouseOptions): House
       // モダン：ドアの上のひさし
       addMesh(front, box(2.4, 0.1, 0.85), solid(style.trim, 0.7), vec(0, 2.45, D / 2 + T + 0.4))
     }
+  }
+
+  // ---------------------------------------------------------------
+  // 基礎（外壁の足元の帯状のコンクリート）。壁と一緒に動くよう、各壁のパーツに入れる
+  // ---------------------------------------------------------------
+  {
+    const plinthHeight = 0.28
+    const y = -T + plinthHeight / 2 // 地面（床の下端）から立ち上がる
+    const depth = 0.04
+    const concrete = textured(concreteTextures, 0xa7a29a, 0.95, 4, 1, 1.5)
+    const outerX = W / 2 + T + depth / 2
+    const outerZ = D / 2 + T + depth / 2
+    const fullWidth = W + 2 * T + depth * 2
+    addMesh(back, box(fullWidth, plinthHeight, depth), concrete, vec(0, y, -outerZ))
+    for (const side of [-1, 1]) addMesh(parts[side < 0 ? 'left' : 'right'], box(depth, plinthHeight, D + 2 * T), concrete, vec(side * outerX, y, 0))
+    const segment = (fullWidth - 1.0) / 2 // ドアの幅（1.0m）を除いた左右
+    for (const side of [-1, 1]) addMesh(front, box(segment, plinthHeight, depth), concrete, vec(side * (0.5 + segment / 2), y, outerZ))
   }
 
   // ---------------------------------------------------------------
@@ -302,7 +353,13 @@ export function createHouse(styleName: HouseStyle, options: HouseOptions): House
     addMesh(ceiling, box(W, 0.08, 0.08), whiteTrim(), vec(0, H - 0.04, -D / 2 + 0.04))
     for (const side of [-1, 1]) addMesh(ceiling, box(0.08, 0.08, D), whiteTrim(), vec(side * (W / 2 - 0.04), H - 0.04, 0))
 
-    const roofMaterial = solid(style.roof, 0.7)
+    // 屋根材の模様。切妻の斜面は模様を 90° 回すと、段が棟と平行になる
+    const roofRepeat = 1 / roofTextures.metersPerTile
+    const isMetal = style.roofing === 'standingSeam'
+    const roofMaterial = styleName === 'japanese'
+      ? textured(roofTextures, style.roof, 0.6, 9, 4, 3)
+      : textured(roofTextures, style.roof, isMetal ? 0.42 : 0.9, roofRepeat, roofRepeat, isMetal ? 1.5 : 3, Math.PI / 2)
+    if (isMetal) roofMaterial.metalness = 0.35
     if (styleName === 'japanese') {
       // 和風：四方に傾く寄棟（よせむね）の屋根
       const eaves = box(sizeX + 0.7, 0.16, sizeZ + 0.9)

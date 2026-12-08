@@ -1,3 +1,4 @@
+import './theme.css'
 import './style.css'
 import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
@@ -30,14 +31,16 @@ app.innerHTML = `
       <div class="model-frame"><div id="model-view" aria-label="カメラが周囲を回る家モデル"></div></div>
       <div class="entry-actions">
         <button class="detect-button" id="detect-button" type="button"><span class="step-number">01</span><span class="button-label">手を検出</span><span class="button-note" id="detect-status">タップして検出を開始</span></button>
-        <button class="next-button" id="next-button" type="button">NEXT <span>→</span></button>
+        <button class="next-button" id="next-button" type="button">はじめる</button>
       </div>
     </section>
   </main>
 `
 
 const scene = new THREE.Scene()
-scene.background = new THREE.Color(0x9fd7f4)
+// 背景は画面の紙色にそろえ、遠くの地面は霧でなじませる（全画面で同じ空気感にする）
+scene.background = new THREE.Color(0xf3f0ea)
+scene.fog = new THREE.Fog(0xf3f0ea, 22, 46)
 const view = document.querySelector<HTMLDivElement>('#model-view')!
 const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 100)
 camera.position.set(9.4, 6.8, 13.2)

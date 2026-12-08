@@ -1,0 +1,75 @@
+/* =====================================================================
+   HOLO HOUSE 共通デザイン（全画面で同じ見た目にするための土台）
+   ・紙のような生成り色の背景 + 墨色の文字 + 落ち着いた深緑のアクセント 1 色
+   ・見出しは明朝、本文はゴシック。英字の小さな飾り文字や光る枠は使わない
+   ・枠線は細い 1px、角丸は控えめ（4〜8px）、影はやわらかく薄く
+   色や文字を変えたいときは、この :root の値だけを変えれば全画面に反映されます。
+   ===================================================================== */
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=Noto+Serif+JP:wght@500;600&display=swap');
+
+:root {
+  /* 色 */
+  --paper: #f3f0ea;        /* 画面の背景 */
+  --paper-deep: #e8e3d9;   /* 少し沈んだ背景（3D の床など） */
+  --surface: #fbfaf7;      /* カード・パネル */
+  --ink: #23272a;          /* 主な文字 */
+  --ink-2: #5b6064;        /* 補足の文字 */
+  --ink-3: #8d9194;        /* さらに控えめな文字 */
+  --line: #d9d3c8;         /* 枠線・区切り線 */
+  --line-strong: #b9b2a5;
+  --accent: #2f5d55;       /* アクセント（深緑）。選択中・進行・主要ボタンに使う */
+  --accent-soft: rgba(47, 93, 85, .08);
+  --accent-line: rgba(47, 93, 85, .45);
+  --alert: #9a4b33;        /* 注意・エラー */
+
+  /* 文字 */
+  --font-sans: 'Noto Sans JP', system-ui, sans-serif;
+  --font-serif: 'Noto Serif JP', 'Yu Mincho', serif;
+
+  /* 形 */
+  --radius: 6px;
+  --radius-lg: 10px;
+  --shadow: 0 1px 2px rgba(35, 39, 42, .06), 0 8px 24px rgba(35, 39, 42, .06);
+  --side: clamp(20px, 4vw, 64px);
+  --top: clamp(18px, 3vh, 32px);
+
+  font-family: var(--font-sans);
+  color: var(--ink);
+  background: var(--paper);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+
+* { box-sizing: border-box; }
+html, body, #app { width: 100%; height: 100%; min-width: 320px; margin: 0; overflow: hidden; background: var(--paper); color: var(--ink); }
+button { font: inherit; color: inherit; cursor: pointer; }
+button:disabled { cursor: default; }
+[hidden] { display: none !important; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+/* ---- 全画面で共通のロゴ（左上）。各画面の CSS ではロゴの見た目を指定しない ---- */
+.brand-frame, .genre-logo, .room-logo, .h04-logo, .h05-logo, .shop-logo {
+  color: var(--ink); text-decoration: none; white-space: nowrap;
+  font: 600 clamp(14px, 1.25vw, 17px) var(--font-serif); letter-spacing: .32em;
+}
+
+/* ---- 画面番号の英字ラベル（H-02 / GENRE SELECT など）は出さない ---- */
+.screen-code, .room-code, .h04-code { display: none; }
+
+/* ---- 共通のボタン ---- */
+.hh-button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+  min-height: 44px; padding: 0 22px; border: 1px solid var(--line-strong); border-radius: var(--radius);
+  background: var(--surface); color: var(--ink);
+  font: 500 14px var(--font-sans); letter-spacing: .08em;
+  transition: background .2s, border-color .2s, color .2s, opacity .2s;
+}
+.hh-button:hover:not(:disabled) { border-color: var(--ink); }
+.hh-button:disabled { opacity: .4; }
+.hh-button.is-primary { border-color: var(--ink); background: var(--ink); color: var(--paper); }
+.hh-button.is-primary:hover:not(:disabled) { background: #000; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: .01s !important; animation-duration: .01s !important; }
+}

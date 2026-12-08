@@ -1,173 +1,137 @@
-/* H-06（購入選択）・H-07（購入確認）の共通スタイル。見た目は H-02 と同じ暗色＋ティール。 */
-@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;600;700;800&family=Outfit:wght@300;400;500;600&display=swap');
-
+/* H-06（購入選択）・H-07（購入確認）。共通の色・文字は theme.css */
 :root {
-  font-family: 'Outfit', 'Noto Sans JP', sans-serif;
-  color: #27b8ad;
-  background: #333;
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-  --teal: #27b8ad;
-  --pink: #f18aea;
-  --text: #d0d9d6;
-  --panel-top: clamp(96px, 15vh, 132px); /* 枠の上（ヘッダー分） */
-  --panel-bottom: clamp(92px, 14vh, 124px); /* 枠の下（PREV/NEXT 分） */
-  --side: clamp(20px, 4vw, 64px);
-}
-* { box-sizing: border-box; }
-html, body, #app { width: 100%; height: 100%; min-width: 320px; margin: 0; overflow: hidden; background: #333; }
-button { font: inherit; cursor: pointer; }
-button:disabled { cursor: default; }
-[hidden] { display: none !important; }
-
-.shop-screen {
-  position: relative; width: 100%; height: 100vh; height: 100svh; min-height: 560px; overflow: hidden;
-  background: radial-gradient(ellipse at 50% 46%, #3c4847 0%, #333 56%, #292d2d 100%);
+  --panel-top: clamp(92px, 14vh, 124px);    /* 枠の上（ヘッダー分） */
+  --panel-bottom: clamp(84px, 12vh, 112px); /* 枠の下（戻る／次へ 分） */
 }
 
-/* ---- ヘッダー（H-02 と同じ並び） ---- */
+.shop-screen { position: relative; width: 100%; height: 100vh; height: 100svh; min-height: 560px; overflow: hidden; background: var(--paper); }
+
+/* ---- ヘッダー ---- */
 .shop-header {
   position: absolute; z-index: 4; top: 0; left: 0; width: 100%;
   display: flex; align-items: flex-start; justify-content: space-between;
-  padding: clamp(16px, 3vh, 30px) var(--side); pointer-events: none;
+  padding: var(--top) var(--side); pointer-events: none;
 }
-.shop-logo {
-  min-width: 200px; padding: 11px 20px; border: 1px solid rgba(39,184,173,.75); border-radius: 12px;
-  color: var(--teal); font: 300 clamp(17px, 1.8vw, 26px) 'Outfit', sans-serif; letter-spacing: .2em; text-align: center; background: rgba(20,28,28,.24);
-}
-.shop-heading { position: absolute; left: 50%; top: clamp(14px, 2.2vh, 26px); transform: translateX(-50%); text-align: center; white-space: nowrap; }
-.shop-heading h1 { margin: 0; color: var(--teal); font: 700 clamp(26px, 3vw, 42px) 'Noto Sans JP', sans-serif; letter-spacing: .12em; text-shadow: 0 0 22px rgba(39,184,173,.18); }
-.shop-heading p { margin: 10px 0 0; color: rgba(230,239,236,.68); font: 400 clamp(10px, .95vw, 13px) 'Noto Sans JP', sans-serif; letter-spacing: .1em; }
-.screen-code { margin-top: 12px; color: rgba(39,184,173,.78); font: 12px 'Outfit', sans-serif; letter-spacing: .16em; }
+.shop-heading { position: absolute; left: 50%; top: clamp(16px, 2.6vh, 30px); transform: translateX(-50%); text-align: center; white-space: nowrap; }
+.shop-heading h1 { margin: 0; color: var(--ink); font: 600 clamp(22px, 2.4vw, 34px) var(--font-serif); letter-spacing: .2em; }
+.shop-heading p { margin: 10px 0 0; color: var(--ink-2); font: 400 clamp(10px, .95vw, 13px) var(--font-sans); letter-spacing: .1em; }
 
-/* ---- 大きな枠（スケッチのティールの太い枠） ---- */
+/* ---- 中央の大きなパネル ---- */
 .shop-panel {
   position: absolute; z-index: 2; top: var(--panel-top); bottom: var(--panel-bottom); left: var(--side); right: var(--side);
-  display: grid; gap: clamp(14px, 2vw, 28px); padding: clamp(14px, 2vw, 28px);
-  border: 4px solid var(--teal); border-radius: 22px; background: rgba(25,35,34,.82);
-  box-shadow: 0 12px 40px rgba(0,0,0,.3), 0 0 26px rgba(39,184,173,.12);
+  display: grid; gap: clamp(16px, 2vw, 32px); padding: clamp(16px, 2vw, 28px);
+  border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface); box-shadow: var(--shadow);
 }
-.shop-panel--select { grid-template-columns: clamp(104px, 13vw, 160px) minmax(0, 1fr) clamp(190px, 22vw, 280px); }
-.shop-panel--confirm { grid-template-columns: minmax(0, 1fr) clamp(220px, 27vw, 350px); }
+.shop-panel--select { grid-template-columns: clamp(110px, 12vw, 150px) minmax(0, 1fr) clamp(200px, 22vw, 280px); }
+.shop-panel--confirm { grid-template-columns: minmax(0, 1fr) clamp(220px, 26vw, 340px); }
 
-.box-title { margin: 0 0 10px; color: #91d9d2; font: 11px 'Outfit', sans-serif; letter-spacing: .18em; }
-.summary-label { margin: 0; color: rgba(230,239,236,.7); font: 12px 'Noto Sans JP', sans-serif; letter-spacing: .08em; }
+.box-title { margin: 0 0 12px; color: var(--ink-2); font: 500 13px var(--font-sans); letter-spacing: .1em; }
+.summary-label { margin: 0; color: var(--ink-3); font: 12px var(--font-sans); letter-spacing: .08em; }
 
-/* ---- H-06：カテゴリ（H-05 と同じ 床/壁紙/家具/外装/庭） ---- */
-.category-list { display: flex; flex-direction: column; gap: 10px; min-height: 0; overflow-y: auto; }
+/* ---- H-06：カテゴリ ---- */
+.category-list { display: flex; flex-direction: column; gap: 2px; min-height: 0; overflow-y: auto; }
 .category-button {
-  display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 11px 14px;
-  border: 1px solid rgba(39,184,173,.6); border-radius: 12px; background: rgba(20,30,30,.7); color: var(--teal);
-  font: 600 clamp(14px, 1.3vw, 18px) 'Noto Sans JP', sans-serif; letter-spacing: .06em; text-align: left; transition: background .2s, box-shadow .2s;
+  display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 11px 12px;
+  border: 0; border-left: 2px solid transparent; border-radius: 0; background: none; color: var(--ink-2);
+  font: 500 clamp(13px, 1.1vw, 15px) var(--font-sans); letter-spacing: .08em; text-align: left; transition: color .2s, background .2s, border-color .2s;
 }
-.category-button:hover { background: rgba(39,184,173,.16); }
-.category-button.is-active { background: var(--teal); color: #14201f; box-shadow: 0 0 20px rgba(39,184,173,.3); }
-.category-count { font: 500 12px 'Outfit', sans-serif; opacity: .8; }
+.category-button:hover { color: var(--ink); background: var(--paper); }
+.category-button.is-active { border-left-color: var(--ink); color: var(--ink); background: var(--paper); }
+.category-count { color: var(--ink-3); font: 400 12px var(--font-sans); }
 
 /* ---- H-06：商品カード ---- */
 .select-main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
-.select-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 30px; margin-bottom: 10px; }
-.sample-note { color: rgba(241,138,234,.9); font: 11px/1.5 'Noto Sans JP', sans-serif; }
-.link-button { padding: 4px 2px; border: 0; border-bottom: 1px solid rgba(39,184,173,.6); background: none; color: var(--teal); font: 12px 'Noto Sans JP', sans-serif; white-space: nowrap; }
-.link-button:hover { color: #7fe3da; }
-.item-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(clamp(128px, 14vw, 170px), 1fr)); gap: 14px; align-content: start; margin: 0; padding: 4px 4px 8px 0; list-style: none; overflow-y: auto; min-height: 0; }
+.select-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 30px; margin-bottom: 12px; }
+.sample-note { color: var(--ink-3); font: 12px/1.5 var(--font-sans); }
+.link-button { padding: 3px 1px; border: 0; border-bottom: 1px solid var(--line-strong); background: none; color: var(--ink); font: 12px var(--font-sans); white-space: nowrap; }
+.link-button:hover { border-color: var(--ink); }
+.item-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(clamp(130px, 13vw, 170px), 1fr)); gap: 14px; align-content: start; margin: 0; padding: 2px 4px 8px 0; list-style: none; overflow-y: auto; min-height: 0; }
 .item-card {
-  position: relative; display: flex; flex-direction: column; gap: 6px; width: 100%; padding: 12px; text-align: left;
-  border: 1px solid rgba(39,184,173,.45); border-radius: 14px; background: rgba(20,30,30,.7); color: var(--text);
-  transition: border-color .2s, background .2s, box-shadow .2s, transform .2s;
+  position: relative; display: flex; flex-direction: column; gap: 6px; width: 100%; padding: 10px; text-align: left;
+  border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); color: var(--ink);
+  transition: border-color .2s;
 }
-.item-card:hover { border-color: var(--teal); transform: translateY(-2px); }
-.item-card[aria-pressed='true'] { border: 2px solid var(--teal); padding: 11px; background: rgba(39,184,173,.14); box-shadow: 0 0 22px rgba(39,184,173,.22); }
-.thumb { display: grid; place-items: center; aspect-ratio: 4 / 3; border-radius: 10px; background: rgba(39,184,173,.07); color: var(--teal); overflow: hidden; }
-.thumb-icon { width: 58%; height: 58%; }
+.item-card:hover { border-color: var(--line-strong); }
+.item-card[aria-pressed='true'] { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+.thumb { display: grid; place-items: center; aspect-ratio: 4 / 3; border-radius: 4px; background: var(--paper); color: var(--ink-2); overflow: hidden; }
+.thumb-icon { width: 52%; height: 52%; }
 .thumb-image { width: 100%; height: 100%; object-fit: cover; }
-.item-name { font: 600 clamp(12px, 1.05vw, 15px)/1.4 'Noto Sans JP', sans-serif; color: #e6efec; }
-.item-price { display: flex; align-items: baseline; gap: 8px; color: var(--teal); font: 500 clamp(13px, 1.1vw, 16px) 'Outfit', sans-serif; }
-.item-count { color: var(--pink); font-size: 12px; }
-.check-mark { position: absolute; top: 10px; right: 10px; display: grid; place-items: center; width: 24px; height: 24px; border: 1.5px solid rgba(39,184,173,.6); border-radius: 50%; background: rgba(20,30,30,.8); color: transparent; font-size: 14px; font-weight: 700; }
-.item-card[aria-pressed='true'] .check-mark { border-color: var(--teal); background: var(--teal); color: #14201f; }
+.item-name { font: 500 clamp(12px, 1vw, 14px)/1.5 var(--font-sans); color: var(--ink); }
+.item-price { display: flex; align-items: baseline; gap: 8px; color: var(--ink-2); font: 400 clamp(12px, 1vw, 14px) var(--font-sans); letter-spacing: .04em; }
+.item-count { color: var(--accent); font-size: 12px; }
+.check-mark { position: absolute; top: 16px; right: 16px; display: grid; place-items: center; width: 22px; height: 22px; border: 1px solid var(--line-strong); border-radius: 50%; background: var(--surface); color: transparent; font-size: 12px; font-weight: 700; }
+.item-card[aria-pressed='true'] .check-mark { border-color: var(--ink); background: var(--ink); color: var(--paper); }
 
 /* ---- 右側のまとめ（H-06：小計／H-07：合計） ---- */
-.summary-box, .confirm-side { display: flex; flex-direction: column; gap: 14px; min-height: 0; }
-.summary-box { padding: 18px; border: 1px solid rgba(39,184,173,.5); border-radius: 14px; background: rgba(20,30,30,.55); }
-.summary-count { margin: 4px 0 0; color: #e6efec; font: 700 clamp(22px, 2vw, 30px) 'Noto Sans JP', sans-serif; }
-.summary-total { margin: 4px 0 0; color: var(--teal); font: 600 clamp(24px, 2.4vw, 36px) 'Outfit', sans-serif; letter-spacing: .02em; word-break: break-all; }
-.summary-total.is-big { font-size: clamp(30px, 3.4vw, 50px); }
+.summary-box, .confirm-side { display: flex; flex-direction: column; gap: 12px; min-height: 0; }
+.summary-box { padding: 4px 0 0 clamp(16px, 2vw, 28px); border-left: 1px solid var(--line); }
+.confirm-side { padding-left: clamp(16px, 2vw, 28px); border-left: 1px solid var(--line); }
+.summary-count { margin: 2px 0 0; color: var(--ink); font: 600 clamp(20px, 1.8vw, 26px) var(--font-serif); }
+.summary-total { margin: 2px 0 0; color: var(--ink); font: 600 clamp(24px, 2.2vw, 34px) var(--font-serif); letter-spacing: .02em; word-break: break-all; }
+.summary-total.is-big { font-size: clamp(30px, 3vw, 44px); }
 .summary-spacer { flex: 1; }
 
 .action-button {
-  width: 100%; padding: clamp(12px, 1.8vh, 18px) 16px; border: 2px solid var(--teal); border-radius: 16px;
-  background: rgba(20,30,30,.78); color: var(--teal); font: 700 clamp(18px, 1.8vw, 26px) 'Noto Sans JP', sans-serif; letter-spacing: .3em; text-indent: .3em;
-  transition: background .2s, box-shadow .2s, opacity .2s;
+  width: 100%; min-height: 50px; padding: 0 16px; border: 1px solid var(--line-strong); border-radius: var(--radius);
+  background: var(--surface); color: var(--ink); font: 500 16px var(--font-sans); letter-spacing: .24em; text-indent: .24em;
+  transition: background .2s, border-color .2s, opacity .2s;
 }
-.action-button:hover:not(:disabled) { background: rgba(39,184,173,.18); box-shadow: 0 0 24px rgba(39,184,173,.25); }
-.action-button.is-primary { background: var(--teal); color: #14201f; }
-.action-button.is-primary:hover:not(:disabled) { background: #3fcfc3; }
+.action-button:hover:not(:disabled) { border-color: var(--ink); }
+.action-button.is-primary { border-color: var(--ink); background: var(--ink); color: var(--paper); }
+.action-button.is-primary:hover:not(:disabled) { background: #000; }
 .action-button:disabled { opacity: .35; }
-.action-column { display: flex; flex-direction: column; gap: 14px; margin-top: auto; }
-.error-text { margin: 0; color: #f3a6ec; font: 12px/1.6 'Noto Sans JP', sans-serif; text-align: center; }
+.action-column { display: flex; flex-direction: column; gap: 10px; margin-top: auto; }
+.error-text { margin: 0; color: var(--alert); font: 12px/1.6 var(--font-sans); text-align: center; }
 
-/* ---- H-07：購入した品の一覧 ---- */
+/* ---- H-07：購入する品の一覧 ---- */
 .confirm-list-box { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
-.confirm-list { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0 6px 4px 0; list-style: none; overflow-y: auto; min-height: 0; }
-.confirm-row { display: grid; grid-template-columns: clamp(56px, 6vw, 84px) minmax(0, 1fr) auto; align-items: center; gap: clamp(10px, 1.6vw, 20px); padding: 10px 16px 10px 10px; border: 1px solid rgba(39,184,173,.45); border-radius: 14px; background: rgba(20,30,30,.62); }
+.confirm-list { display: flex; flex-direction: column; margin: 0; padding: 0 6px 4px 0; list-style: none; overflow-y: auto; min-height: 0; }
+.confirm-row { display: grid; grid-template-columns: clamp(56px, 6vw, 76px) minmax(0, 1fr) auto; align-items: center; gap: clamp(12px, 1.6vw, 20px); padding: 12px 4px; border-bottom: 1px solid var(--line); }
 .confirm-row .thumb { aspect-ratio: 1; }
-.confirm-name { color: #e6efec; font: 600 clamp(14px, 1.3vw, 19px)/1.4 'Noto Sans JP', sans-serif; }
-.confirm-sub { margin-top: 4px; color: rgba(208,217,214,.7); font: 12px 'Noto Sans JP', sans-serif; }
-.category-chip { display: inline-block; margin-right: 8px; padding: 1px 8px; border: 1px solid rgba(39,184,173,.55); border-radius: 99px; color: var(--teal); font-size: 11px; }
-.confirm-price { color: var(--teal); font: 600 clamp(16px, 1.6vw, 24px) 'Outfit', sans-serif; text-align: right; white-space: nowrap; }
-.empty-text { margin: auto; color: rgba(208,217,214,.7); font: 14px/1.9 'Noto Sans JP', sans-serif; text-align: center; }
+.confirm-name { color: var(--ink); font: 500 clamp(14px, 1.2vw, 17px)/1.4 var(--font-sans); }
+.confirm-sub { margin-top: 4px; color: var(--ink-3); font: 12px var(--font-sans); }
+.category-chip { display: inline-block; margin-right: 8px; padding: 1px 8px; border: 1px solid var(--line); border-radius: 99px; color: var(--ink-2); font-size: 11px; }
+.confirm-price { color: var(--ink); font: 500 clamp(15px, 1.3vw, 19px) var(--font-sans); text-align: right; white-space: nowrap; }
+.empty-text { margin: auto; color: var(--ink-3); font: 14px/1.9 var(--font-sans); text-align: center; }
 
 /* ---- H-07：購入完了 ---- */
-.complete-overlay { position: absolute; inset: 0; z-index: 3; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 24px; border-radius: 18px; background: #1a2322; text-align: center; }
-.complete-icon { display: grid; place-items: center; width: 76px; height: 76px; border: 3px solid var(--teal); border-radius: 50%; color: var(--teal); font-size: 40px; box-shadow: 0 0 30px rgba(39,184,173,.3); }
-.complete-overlay h2 { margin: 8px 0 0; color: var(--teal); font: 700 clamp(24px, 2.6vw, 38px) 'Noto Sans JP', sans-serif; letter-spacing: .12em; }
-.complete-overlay p { margin: 0; color: var(--text); font: 14px/1.9 'Noto Sans JP', sans-serif; }
+.complete-overlay { position: absolute; inset: 0; z-index: 3; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 24px; border-radius: var(--radius-lg); background: var(--surface); text-align: center; }
+.complete-icon { display: grid; place-items: center; width: 64px; height: 64px; border: 1px solid var(--ink); border-radius: 50%; color: var(--ink); font-size: 28px; }
+.complete-overlay h2 { margin: 8px 0 0; color: var(--ink); font: 600 clamp(22px, 2.2vw, 32px) var(--font-serif); letter-spacing: .16em; }
+.complete-overlay p { margin: 0; color: var(--ink-2); font: 14px/1.9 var(--font-sans); }
 .complete-overlay .action-button { width: auto; min-width: 240px; margin-top: 14px; }
 
-/* ---- 右下の PREV / NEXT（スケッチの五角形の矢印） ---- */
-.shop-nav { position: absolute; z-index: 5; right: var(--side); bottom: clamp(16px, 3vh, 30px); display: flex; gap: 18px; }
+/* ---- 右下の 戻る／次へ ---- */
+.shop-nav { position: absolute; z-index: 5; right: var(--side); bottom: clamp(20px, 3.5vh, 36px); display: flex; gap: 10px; }
 .nav-arrow {
-  position: relative; width: clamp(130px, 14vw, 190px); height: clamp(50px, 7vh, 66px); border: 0; padding: 0; background: var(--teal);
-  color: var(--teal); font: 300 clamp(16px, 1.5vw, 22px) 'Outfit', sans-serif; letter-spacing: .14em; transition: opacity .2s, filter .2s;
+  min-width: 132px; min-height: 44px; padding: 0 20px; border: 1px solid var(--line-strong); border-radius: var(--radius);
+  background: var(--surface); color: var(--ink); font: 500 14px var(--font-sans); letter-spacing: .1em; transition: border-color .2s, background .2s, opacity .2s;
 }
-.nav-arrow::before { content: ''; position: absolute; inset: 2px; background: #2a3231; }
-.nav-arrow span { position: relative; }
-.nav-prev { clip-path: polygon(0 50%, 26px 0, 100% 0, 100% 100%, 26px 100%); }
-.nav-prev::before { clip-path: polygon(2px 50%, 26px 0, 100% 0, 100% 100%, 26px 100%); }
-.nav-prev span { padding-left: 18px; }
-.nav-next { clip-path: polygon(0 0, calc(100% - 26px) 0, 100% 50%, calc(100% - 26px) 100%, 0 100%); }
-.nav-next::before { clip-path: polygon(0 0, calc(100% - 26px) 0, calc(100% - 2px) 50%, calc(100% - 26px) 100%, 0 100%); }
-.nav-next span { padding-right: 18px; }
-.nav-arrow:hover:not(:disabled) { filter: brightness(1.25); }
-.nav-arrow:hover:not(:disabled)::before { background: #34403f; }
+.nav-arrow:hover:not(:disabled) { border-color: var(--ink); }
+.nav-next { border-color: var(--ink); background: var(--ink); color: var(--paper); }
+.nav-next:hover:not(:disabled) { background: #000; }
 .nav-arrow:disabled { opacity: .35; }
 
-.idle-notice { position: absolute; z-index: 6; left: var(--side); bottom: clamp(28px, 4.6vh, 46px); max-width: 52vw; margin: 0; color: var(--pink); font: 12px/1.5 'Noto Sans JP', sans-serif; }
-.screen-message { position: absolute; z-index: 6; left: 50%; bottom: clamp(5px, 1.2vh, 12px); transform: translateX(-50%); margin: 0; color: #f3a6ec; font: 12px 'Noto Sans JP', sans-serif; text-align: center; white-space: nowrap; pointer-events: none; }
+.idle-notice { position: absolute; z-index: 6; left: var(--side); bottom: clamp(30px, 4.6vh, 46px); max-width: 52vw; margin: 0; color: var(--alert); font: 12px/1.5 var(--font-sans); }
+.screen-message { position: absolute; z-index: 6; left: 50%; bottom: clamp(5px, 1.2vh, 12px); transform: translateX(-50%); margin: 0; color: var(--accent); font: 12px var(--font-sans); text-align: center; white-space: nowrap; pointer-events: none; }
 
-/* ---- 狭い画面（タブレット・スマホ） ---- */
 @media (max-width: 900px) {
-  .shop-logo { min-width: 0; padding: 9px 14px; font-size: 15px; }
-  .screen-code { display: none; }
-  .shop-heading { top: 70px; }
-  .shop-heading h1 { font-size: 24px; }
+  :root { --panel-top: 104px; --panel-bottom: 80px; }
+  .shop-heading { top: 56px; }
+  .shop-heading h1 { font-size: 22px; }
   .shop-heading p { display: none; }
-  :root { --panel-top: 118px; --panel-bottom: 84px; }
   .shop-panel--select { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; gap: 12px; padding: 12px; }
-  .category-list { flex-direction: row; overflow-x: auto; overflow-y: hidden; padding-bottom: 2px; }
-  .category-button { flex: none; padding: 8px 12px; }
-  .summary-box { flex-direction: row; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 14px; padding: 10px 14px; }
-  .summary-box .action-button { width: auto; min-width: 120px; padding: 10px 18px; margin-left: auto; font-size: 17px; }
+  .category-list { flex-direction: row; overflow-x: auto; overflow-y: hidden; }
+  .category-button { flex: none; padding: 8px 12px; border-left: 0; border-bottom: 2px solid transparent; }
+  .category-button.is-active { border-bottom-color: var(--ink); }
+  .summary-box, .confirm-side { flex-direction: row; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 14px; padding: 12px 0 0; border-left: 0; border-top: 1px solid var(--line); }
+  .summary-box .action-button { width: auto; min-width: 120px; margin-left: auto; font-size: 15px; }
   .summary-count, .summary-total { font-size: 20px; margin: 0; }
   .shop-panel--confirm { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; gap: 12px; padding: 12px; }
-  .confirm-side { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
   .confirm-side .summary-spacer { display: none; }
   .action-column { flex-direction: row; margin-top: 0; margin-left: auto; width: auto; }
-  .action-column .action-button { width: auto; min-width: 110px; padding: 10px 14px; font-size: 16px; }
-  .shop-nav { gap: 10px; }
-  .nav-arrow { width: 112px; height: 46px; font-size: 14px; }
+  .action-column .action-button { width: auto; min-width: 110px; font-size: 14px; }
+  .nav-arrow { min-width: 100px; min-height: 40px; font-size: 13px; }
   .idle-notice { left: 16px; max-width: 44vw; font-size: 10px; }
 }
 @media (max-width: 540px) {
