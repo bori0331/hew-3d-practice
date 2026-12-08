@@ -1,72 +1,122 @@
-/* H-02：ジャンル選択。共通の色・文字は theme.css */
+/* H-02：ジャンル選択。共通の色・文字は theme.css
+   ジャンルごとに文字の組み方を変える（data-genre="modern | natural | japanese"）
+   ・モダン   … 太いゴシックを大きく、左下に。特徴は細い線で区切る
+   ・ナチュラル … 丸ゴシック。やわらかい色の小さなタグ
+   ・和風     … 明朝の縦書きを右側に。朱色の落款を添える */
+@import url('https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700&family=Shippori+Mincho:wght@500;600;700&display=swap');
+
 .genre-screen {
-  position: relative; width: 100%; height: 100vh; min-height: 520px; overflow: hidden;
-  background: var(--paper);
+  --genre-ink: var(--ink);
+  --genre-sub: var(--ink-2);
+  --genre-accent: var(--heading);
+  position: relative; width: 100%; height: 100vh; height: 100svh; min-height: 520px; overflow: hidden; background: var(--paper);
 }
-.genre-header {
-  position: absolute; z-index: 4; top: 0; left: 0; width: 100%;
-  display: flex; align-items: flex-start; justify-content: space-between;
-  padding: var(--top) var(--side); pointer-events: none;
-}
-.genre-heading { position: absolute; left: 50%; top: clamp(16px, 2.6vh, 30px); transform: translateX(-50%); text-align: center; white-space: nowrap; }
-.genre-heading h1 { margin: 0; color: var(--heading); font: 600 clamp(24px, 2.6vw, 36px) var(--font-serif); letter-spacing: .2em; }
-.genre-heading p { margin: 10px 0 0; color: var(--ink-2); font: 400 clamp(11px, .95vw, 13px) var(--font-sans); letter-spacing: .12em; }
+.genre-screen[data-genre="natural"] { --genre-accent: #7a5a3a; }
+.genre-screen[data-genre="japanese"] { --genre-accent: #2e2a26; }
+:root[data-theme="dark"] .genre-screen[data-genre="natural"] { --genre-accent: #e4c597; }
+:root[data-theme="dark"] .genre-screen[data-genre="japanese"] { --genre-accent: #efe6d6; }
 
 .model-stage { position: absolute; inset: 0; overflow: hidden; cursor: grab; touch-action: pan-y; }
 .model-stage:active { cursor: grabbing; }
 .stage-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 
-.model-label { position: absolute; z-index: 2; top: 76%; transform: translate(-50%, -50%); color: var(--ink-3); font: 500 clamp(14px, 1.3vw, 18px) var(--font-serif); letter-spacing: .2em; pointer-events: none; white-space: nowrap; }
-.label-left { left: 18%; }
-.label-center { left: 50%; top: 80%; color: var(--heading); font-size: clamp(22px, 2.2vw, 32px); font-weight: 600; letter-spacing: .24em; }
-.label-right { left: 82%; }
+.genre-header { position: absolute; z-index: 4; top: var(--top); left: var(--side); right: var(--side); display: flex; align-items: baseline; gap: 28px; pointer-events: none; }
+.genre-lead { margin: 0; color: var(--genre-sub); font: 400 12px var(--font-sans); letter-spacing: .18em; }
 
-.arrow-button {
-  position: absolute; z-index: 5; top: 46%; transform: translateY(-50%);
-  width: 48px; height: 48px; border: 1px solid var(--line-strong); border-radius: 50%;
-  color: var(--ink); background: var(--glass);
-  font: 300 24px/1 var(--font-sans); transition: border-color .2s, background .2s;
+/* ---- 文章のまとまり ---- */
+.genre-copy {
+  position: absolute; z-index: 3; left: var(--side); bottom: clamp(96px, 15vh, 140px);
+  max-width: min(440px, 40vw); color: var(--genre-ink); pointer-events: none;
+  transition: opacity .42s ease, transform .6s cubic-bezier(.22,.61,.36,1), filter .42s ease;
 }
-.arrow-button:hover { border-color: var(--ink); background: var(--surface); }
-.arrow-left { left: var(--side); }
-.arrow-right { right: var(--side); }
-
-.swipe-hint { position: absolute; z-index: 2; left: 50%; bottom: 4.5%; transform: translateX(-50%); color: var(--ink-3); font: 11px var(--font-sans); letter-spacing: .14em; white-space: nowrap; pointer-events: none; }
-
-.description-panel {
-  position: absolute; z-index: 6; right: var(--side); bottom: clamp(24px, 4vh, 48px);
-  width: min(380px, 32vw); padding: 20px 24px 18px;
-  border: 1px solid var(--line); border-radius: var(--radius-lg);
-  background: var(--surface); box-shadow: var(--shadow); pointer-events: none;
+.genre-copy.is-changing { opacity: 0; transform: translateY(10px); filter: blur(4px); }
+/* 文章の後ろに、背景色のやわらかいぼかしを敷く（3D の明るい地面の上でも読めるように） */
+.genre-copy::before {
+  content: ''; position: absolute; z-index: -1; inset: -60px -90px -50px -80px;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--paper) 82%, transparent), transparent);
+  pointer-events: none;
 }
-.description-heading { display: flex; gap: 10px; align-items: baseline; color: var(--ink-3); font: 400 11px var(--font-sans); letter-spacing: .16em; }
-.description-heading span:last-child { display: none; }
-.description-number { color: var(--ink-3); font-size: 12px; }
-.description-number::after { content: ' / 03'; }
-.description-panel h2 { margin: 8px 0 10px; color: var(--ink); font: 600 clamp(20px, 1.8vw, 26px) var(--font-serif); letter-spacing: .14em; }
-.description-panel p { margin: 0; color: var(--ink-2); font: 13px/1.9 var(--font-sans); }
-.hold-guide { display: flex; align-items: center; gap: 9px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); color: var(--accent); font: 12px var(--font-sans); letter-spacing: .04em; }
-.hold-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+.genre-index { margin: 0 0 14px; color: var(--genre-sub); font: 500 12px var(--font-sans); letter-spacing: .16em; }
+.genre-title { margin: 0; color: var(--genre-accent); }
+.genre-tagline { margin: 18px 0 10px; color: var(--genre-ink); }
+.genre-description { margin: 0; color: var(--genre-sub); font: 400 13px/2 var(--font-sans); }
+.genre-features { display: flex; flex-wrap: wrap; margin: 18px 0 0; padding: 0; list-style: none; }
 
-.screen-message { position: absolute; z-index: 7; left: 50%; bottom: 2%; transform: translateX(-50%); margin: 0; color: var(--accent); font: 12px var(--font-sans); text-align: center; pointer-events: none; }
+/* モダン：太く大きく、詰めて。特徴は細い縦線で区切る */
+[data-genre="modern"] .genre-title { font: 700 clamp(56px, 7.5vw, 112px)/.95 var(--font-sans); letter-spacing: -.02em; }
+[data-genre="modern"] .genre-tagline { font: 500 clamp(15px, 1.3vw, 18px) var(--font-sans); letter-spacing: .04em; }
+[data-genre="modern"] .genre-features li { padding: 0 14px; border-left: 1px solid var(--line-strong); color: var(--genre-ink); font: 500 12px var(--font-sans); letter-spacing: .1em; }
+[data-genre="modern"] .genre-features li:first-child { padding-left: 0; border-left: 0; }
+
+/* ナチュラル：丸ゴシックで、やわらかく */
+[data-genre="natural"] .genre-copy { bottom: auto; top: 50%; transform: translateY(-40%); }
+[data-genre="natural"] .genre-copy.is-changing { transform: translateY(calc(-40% + 10px)); }
+[data-genre="natural"] .genre-title { font: 700 clamp(44px, 5.6vw, 84px)/1.1 'Zen Maru Gothic', var(--font-sans); letter-spacing: .04em; }
+[data-genre="natural"] .genre-tagline { font: 500 clamp(15px, 1.3vw, 18px)/1.8 'Zen Maru Gothic', var(--font-sans); }
+[data-genre="natural"] .genre-description { font-family: 'Zen Maru Gothic', var(--font-sans); }
+[data-genre="natural"] .genre-features { gap: 8px; }
+[data-genre="natural"] .genre-features li { padding: 5px 14px; border-radius: 99px; background: rgba(122, 90, 58, .1); color: var(--genre-accent); font: 500 12px 'Zen Maru Gothic', var(--font-sans); }
+:root[data-theme="dark"] [data-genre="natural"] .genre-features li { background: rgba(228, 197, 151, .12); }
+
+/* 和風：明朝の縦書きを右側に */
+[data-genre="japanese"] .genre-copy {
+  /* 縦書きでは、ブロックが右から左へ自然に並ぶ（flex は使わない） */
+  left: auto; right: calc(var(--side) + 10px); bottom: auto; top: clamp(90px, 15vh, 140px);
+  max-width: none; height: min(60vh, 500px); writing-mode: vertical-rl;
+}
+[data-genre="japanese"] .genre-copy > * + * { margin-right: 26px; }
+[data-genre="japanese"] .genre-index { margin: 0 0 0 0; font-family: 'Shippori Mincho', var(--font-serif); }
+[data-genre="japanese"] .genre-title { position: relative; font: 600 clamp(56px, 7vw, 104px)/1 'Shippori Mincho', var(--font-serif); letter-spacing: .14em; }
+[data-genre="japanese"] .genre-title::after {
+  /* 朱色の落款（らっかん） */
+  content: '和'; position: absolute; left: -30px; bottom: 4px; display: grid; place-items: center; width: 22px; height: 22px;
+  border-radius: 2px; background: #b4442e; color: #f7eee2; font: 600 12px/1 'Shippori Mincho', serif; writing-mode: horizontal-tb;
+}
+[data-genre="japanese"] .genre-tagline { font: 600 clamp(16px, 1.4vw, 20px)/2 'Shippori Mincho', var(--font-serif); letter-spacing: .12em; }
+[data-genre="japanese"] .genre-description { max-height: 100%; font: 500 13px/2.2 'Shippori Mincho', var(--font-serif); letter-spacing: .08em; }
+[data-genre="japanese"] .genre-features { display: block; margin: 0; }
+[data-genre="japanese"] .genre-features li { display: block; margin-left: 10px; color: var(--genre-sub); font: 500 12px 'Shippori Mincho', var(--font-serif); letter-spacing: .16em; }
+[data-genre="japanese"] .genre-features li::before { content: '・'; }
+[data-genre="japanese"] .genre-copy.is-changing { transform: translateY(-10px); }
+
+/* ---- 下：ジャンル名で切り替え ---- */
+.genre-switch {
+  position: absolute; z-index: 4; left: 50%; bottom: clamp(26px, 4.5vh, 44px); transform: translateX(-50%);
+  display: flex; gap: clamp(18px, 3vw, 40px);
+}
+.genre-switch-item {
+  position: relative; padding: 6px 2px; border: 0; background: none; color: var(--genre-sub);
+  font: 500 14px var(--font-sans); letter-spacing: .16em; transition: color .3s;
+}
+.genre-switch-item::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: currentColor; transform: scaleX(0); transition: transform .4s ease; }
+.genre-switch-item:hover { color: var(--genre-ink); }
+.genre-switch-item[aria-current="true"] { color: var(--genre-ink); }
+.genre-switch-item[aria-current="true"]::after { transform: scaleX(1); }
+
+/* ---- 右下：長押しで決定 ---- */
+.genre-choose {
+  --hold: 0;
+  position: absolute; z-index: 4; right: var(--side); bottom: clamp(20px, 3.6vh, 36px);
+  overflow: hidden; min-height: 48px; padding: 0 24px; border: 1px solid var(--primary); border-radius: var(--radius);
+  background: var(--glass); color: var(--ink); font: 500 14px var(--font-sans); letter-spacing: .1em;
+  touch-action: none; user-select: none;
+}
+.genre-choose-fill { position: absolute; inset: 0; transform-origin: left; transform: scaleX(var(--hold)); background: var(--primary); }
+.genre-choose-label { position: relative; mix-blend-mode: normal; }
+.is-holding .genre-choose-label { color: var(--on-primary); transition: color .2s .25s; }
+[data-genre="japanese"] .genre-choose { right: auto; left: var(--side); }
+
+.screen-message { position: absolute; z-index: 5; left: 50%; bottom: clamp(72px, 10vh, 92px); transform: translateX(-50%); margin: 0; color: var(--genre-ink); font: 500 13px var(--font-sans); letter-spacing: .1em; pointer-events: none; }
+.is-chosen .genre-copy, .is-chosen .genre-switch, .is-chosen .genre-choose { opacity: 0; transition: opacity .5s; }
 
 @media (max-width: 850px) {
-  .genre-heading { top: 64px; }
-  .genre-heading h1 { font-size: 22px; }
-  .description-panel { right: 16px; bottom: 16px; width: min(340px, 62vw); padding: 14px 16px; }
-  .description-panel h2 { margin: 6px 0; font-size: 18px; }
-  .description-panel p { font-size: 11px; }
-  .hold-guide { margin-top: 9px; padding-top: 8px; font-size: 10px; }
-  .label-center { top: 75%; }
-  .label-left, .label-right { top: 71%; }
-}
-@media (max-width: 540px) {
-  .genre-header { padding: 14px; }
-  .genre-heading { top: 52px; }
-  .genre-heading h1 { font-size: 20px; }
-  .genre-heading p { font-size: 10px; }
-  .description-panel { width: calc(100% - 32px); }
-  .arrow-button { top: 43%; width: 40px; height: 40px; }
-  .arrow-left { left: 10px; } .arrow-right { right: 10px; }
-  .swipe-hint { bottom: 32%; font-size: 9px; }
+  .genre-lead { display: none; }
+  .genre-copy { max-width: calc(100% - 2 * var(--side)); bottom: 120px; }
+  [data-genre="natural"] .genre-copy { top: auto; bottom: 120px; transform: none; }
+  [data-genre="natural"] .genre-copy.is-changing { transform: translateY(10px); }
+  .genre-description { font-size: 12px; }
+  [data-genre="japanese"] .genre-copy { top: 70px; height: 46vh; gap: 16px; }
+  [data-genre="japanese"] .genre-description { display: none; }
+  .genre-switch { bottom: 76px; }
+  .genre-choose, [data-genre="japanese"] .genre-choose { left: var(--side); right: var(--side); bottom: 18px; }
 }

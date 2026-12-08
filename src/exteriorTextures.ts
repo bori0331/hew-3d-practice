@@ -305,3 +305,38 @@ export function createConcreteTextures(maxAnisotropy: number): SurfaceTextures {
   grain(bump.context, random, 50000, 0.3)
   return finish(color.canvas, bump.canvas, 1, maxAnisotropy)
 }
+
+/** 縦に並ぶ板（焼杉の外壁・ウッドデッキ・格子）。1 枚 = 幅 0.12m、画像 1 枚で 0.96m 分。色は使う側で付ける */
+export function createBoardTextures(maxAnisotropy: number): SurfaceTextures {
+  const { color, bump } = canvasPair()
+  const random = seeded(6113)
+  const c = color.context
+  const b = bump.context
+  const boards = 8
+  const boardWidth = SIZE / boards
+  for (let i = 0; i < boards; i++) {
+    const x = i * boardWidth
+    const tone = 222 + Math.floor(random() * 30)
+    c.fillStyle = `rgb(${tone},${tone},${tone})`
+    c.fillRect(x, 0, boardWidth, SIZE)
+    b.fillStyle = '#a0a0a0'
+    b.fillRect(x, 0, boardWidth, SIZE)
+    // 木目（縦に流れる、少し波打つ筋）
+    for (let g = 0; g < 14; g++) {
+      c.strokeStyle = `rgba(0,0,0,${0.05 + random() * 0.1})`
+      c.lineWidth = 0.6 + random() * 1.6
+      const gx = x + 4 + random() * (boardWidth - 8)
+      c.beginPath()
+      c.moveTo(gx, 0)
+      c.bezierCurveTo(gx + (random() - 0.5) * 8, SIZE * 0.35, gx + (random() - 0.5) * 8, SIZE * 0.7, gx, SIZE)
+      c.stroke()
+    }
+    // 板と板のすき間（暗く、奥まって見える）
+    c.fillStyle = 'rgba(0,0,0,0.55)'
+    c.fillRect(x, 0, 3, SIZE)
+    b.fillStyle = '#202020'
+    b.fillRect(x, 0, 3, SIZE)
+  }
+  grain(c, random, 12000, 0.06)
+  return finish(color.canvas, bump.canvas, 0.96, maxAnisotropy)
+}
