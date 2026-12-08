@@ -73,9 +73,14 @@ const GENRES: Genre[] = [
   },
 ]
 
-/** 世界と世界の間の距離（霧で隣の家が見えない程度に離す） */
-const SPACING = 40
-const MOVE_MS = 1500
+/**
+ * 3 つの世界は「回転台」の上に、120° ずつ円形に並べる（前の H-02 のカルーセルのなごり）。
+ * 正面の世界が大きく、左右の奥に隣のジャンルの家が小さく見える。
+ * 切り替えると回転台がくるっと回り、その途中でカメラが引いて 3 つの世界の全景を見せる。
+ */
+const RING_RADIUS = 9.5
+const STEP = (Math.PI * 2) / 3
+const MOVE_MS = 2100
 const HOLD_MS = 1000
 const DOLLY_MS = 1100
 
@@ -131,7 +136,7 @@ export function mount(app: HTMLElement, flow: FlowApi): Mounted {
   const scene = new THREE.Scene()
   const background = new THREE.Color()
   scene.background = background
-  scene.fog = new THREE.Fog(background, 13, 30)
+  scene.fog = new THREE.Fog(background, 14, 40) // 奥の世界が、少しかすんで見える程度
 
   const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 120)
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false })
@@ -162,21 +167,27 @@ export function mount(app: HTMLElement, flow: FlowApi): Mounted {
   scene.add(hemi)
 
   // 世界の外側の地面（霧で背景になじむ）
-  const outerGround = new THREE.Mesh(new THREE.PlaneGeometry(400, 80), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1 }))
+  const outerGround = new THREE.Mesh(new THREE.CircleGeometry(90, 64), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1 }))
   outerGround.rotation.x = -Math.PI / 2
-  outerGround.position.set(SPACING, -0.005, 0)
+  outerGround.position.set(0, -0.01, -RING_RADIUS)
   outerGround.receiveShadow = true
   scene.add(outerGround)
 
   // -------------------------------------------------------------------
-  // 4. 3 つの世界（家 + 庭）
+  // 4. 3 つの世界（家 + 庭）を回転台に並べる
+  //    回転台の中心は正面の家のうしろ。回転台が回ると、選んだ世界が正面（原点）に来る
   // -------------------------------------------------------------------
+  const ring = new THREE.Group()
+  ring.position.z = -RING_RADIUS
+  scene.add(ring)
   const maxAnisotropy = renderer.capabilities.getMaxAnisotropy()
   const houseDisposers: Array<() => void> = []
   const lanterns: Array<{ light: THREE.PointLight; glass: THREE.MeshStandardMaterial }> = []
   GENRES.forEach((genre, index) => {
     const world = new THREE.Group()
-    world.position.x = index * SPACING
+    const angle = index * STEP
+    world.position.set(Math.sin(angle) * RING_RADIUS, 0, Math.cos(angle) * RING_RADIUS)
+    world.rotation.y = angle // 家の正面が回転台の外側を向く
     const house = createHouse(genre.style, { detail: 'full', maxAnisotropy })
     const scale = 0.48
     house.group.scale.setScalar(scale)
@@ -192,7 +203,7 @@ export function mount(app: HTMLElement, flow: FlowApi): Mounted {
     const set = createGenreSet(genre.style)
     world.add(set.group)
     if (set.lantern && set.lanternGlass) lanterns.push({ light: set.lantern, glass: set.lanternGlass })
-    scene.add(world)
+    ring.add(world)
   })
 
   // -------------------------------------------------------------------
@@ -228,8 +239,8 @@ export function mount(app: HTMLElement, flow: FlowApi): Mounted {
   const cameraPose = (index: number) => {
     const { position, target } = GENRES[index].camera
     return {
-      position: new THREE.Vector3(position[0] + index * SPACING, position[1], position[2]),
-      target: new THREE.Vector3(target[0] + index * SPACING, target[1], target[2]),
+      position: new THREE.Vector3(...position),
+      target: new THREE.Vector3(...target),
     }
   }
   let selectedIndex = 1
@@ -251,9 +262,15 @@ export function mount(app: HTMLElement, flow: FlowApi): Mounted {
     camera.position.lerpVectors(a.position, b.position, k)
     lookAt.lerpVectors(a.target, b.target, k)
     // 移動の途中は少し高く・引いて、世界をまたぐ感じを出す
-    const arc = Math.sin(Math.PI * k) * (from === to ? 0 : 1)
-    camera.position.y += arc * 1.6
-    camera.position.z += arc * 3
+    // 回転台を回す（いちばん近い向きに回る）
+    const delta = ((to - from + 4) % 3) - 1 // -1 / 0 / +1
+    ring.rotation.y = -(from * STEP + delta * STEP * k)
+    // 回っている途中は、カメラが高く・遠くへ引いて 3 つの世界の全景を見せる
+    const arc = from === to ? 0 : Math.sin(Math.PI * Math.min(1, k * 1.08))
+    camera.position.y += arc * 4.2
+    camera.position.z += arc * 10
+    lookAt.y -= arc * 0.4
+    lookAt.z -= arc * RING_RADIUS * 0.55
     // 止まっているときも、ほんの少しだけ呼吸するように動かす
     const sway = now / 1000
     camera.position.x += Math.sin(sway * 0.35) * 0.18
@@ -261,12 +278,12 @@ export function mount(app: HTMLElement, flow: FlowApi): Mounted {
     // 決定したら家へ寄る
     if (dollyStart !== null) {
       const d = ease(Math.min(1, (now - dollyStart) / DOLLY_MS))
-      const houseCenter = new THREE.Vector3(selectedIndex * SPACING, 0.9, 0.6)
+      const houseCenter = new THREE.Vector3(0, 0.9, 0.6)
       camera.position.lerp(houseCenter.clone().add(new THREE.Vector3(0, 0.35, 3.6)), d * 0.75)
       lookAt.lerp(houseCenter, d)
     }
     camera.lookAt(lookAt)
-    applyMood(moodOf(from), moodOf(to), k, lerp(from * SPACING, to * SPACING, k))
+    applyMood(moodOf(from), moodOf(to), k, 0)
   }
 
   // -------------------------------------------------------------------
