@@ -21,22 +21,22 @@
   position: relative; width: 100%; min-height: 112px; padding: 22px 24px 20px;
   display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 6px;
   border: 1px solid var(--line); border-radius: var(--radius-lg);
-  background: rgba(251, 250, 247, .92); box-shadow: var(--shadow); color: var(--ink);
+  background: var(--glass); box-shadow: var(--shadow); color: var(--ink);
   text-align: left; transition: border-color .2s, opacity .2s;
 }
 .detect-button:hover { border-color: var(--ink); }
 .detect-button:disabled { cursor: progress; opacity: .72; }
 .step-number { color: var(--ink-3); font: 500 12px var(--font-sans); letter-spacing: .2em; }
-.button-label { font: 600 clamp(24px, 2.6vw, 30px)/1.3 var(--font-serif); letter-spacing: .1em; }
+.button-label { color: var(--heading); font: 600 clamp(24px, 2.6vw, 30px)/1.3 var(--font-serif); letter-spacing: .1em; }
 .button-note { color: var(--ink-2); font: 400 12px var(--font-sans); letter-spacing: .06em; }
 
 .next-button {
   min-height: 46px; display: flex; justify-content: center; align-items: center; gap: 12px;
-  border: 1px solid var(--ink); border-radius: var(--radius);
-  background: var(--ink); color: var(--paper);
+  border: 1px solid var(--primary); border-radius: var(--radius);
+  background: var(--primary); color: var(--on-primary);
   font: 500 14px var(--font-sans); letter-spacing: .14em; transition: background .2s;
 }
-.next-button:hover { background: #000; }
+.next-button:hover { background: var(--primary-hover); }
 .next-button span { font-size: 15px; }
 
 @media (max-width: 640px) {

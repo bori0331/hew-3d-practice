@@ -3,6 +3,11 @@ import './style.css'
 import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { createHouseModel } from './houseModel'
+import { getTheme, initTheme, mountThemeToggle, onThemeChange, sceneBackground, sceneGround } from './theme'
+
+// 明るい / 黒いテーマ：保存されている方で始めて、右上に切り替えボタンを置く（全画面共通）
+initTheme()
+mountThemeToggle()
 
 const requestedScreen = new URLSearchParams(window.location.search).get('screen')
 if (requestedScreen === 'H02' || requestedScreen === 'H03' || requestedScreen === 'H04') {
@@ -39,8 +44,9 @@ app.innerHTML = `
 
 const scene = new THREE.Scene()
 // 背景は画面の紙色にそろえ、遠くの地面は霧でなじませる（全画面で同じ空気感にする）
-scene.background = new THREE.Color(0xf3f0ea)
-scene.fog = new THREE.Fog(0xf3f0ea, 22, 46)
+const backgroundColor = sceneBackground()
+scene.background = backgroundColor
+scene.fog = new THREE.Fog(backgroundColor, 22, 46)
 const view = document.querySelector<HTMLDivElement>('#model-view')!
 const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 100)
 camera.position.set(9.4, 6.8, 13.2)
@@ -91,7 +97,7 @@ scene.add(sunDisc)
 
 const ground = new THREE.Mesh(
   new THREE.PlaneGeometry(2000, 2000),
-  new THREE.MeshStandardMaterial({ color: 0xeaf4f8, roughness: 1 })
+  new THREE.MeshStandardMaterial({ color: sceneGround(), roughness: 1 })
 )
 ground.rotation.x = -Math.PI / 2
 ground.position.y = -0.025
@@ -109,6 +115,17 @@ for (const material of Array.isArray(grid.material) ? grid.material : [grid.mate
   material.depthWrite = false
 }
 scene.add(grid)
+
+// テーマを切り替えたら、背景・地面・目盛り線の濃さも合わせる
+const gridMaterials = Array.isArray(grid.material) ? grid.material : [grid.material]
+function applySceneTheme() {
+  backgroundColor.copy(sceneBackground())
+  scene.fog?.color.copy(backgroundColor)
+  ;(ground.material as THREE.MeshStandardMaterial).color.copy(sceneGround())
+  for (const material of gridMaterials) material.opacity = getTheme() === 'dark' ? 0.12 : 0.72
+}
+applySceneTheme()
+onThemeChange(applySceneTheme)
 
 scene.traverse((object) => {
   if (!(object as THREE.Mesh).isMesh) return

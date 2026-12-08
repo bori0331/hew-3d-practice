@@ -21,6 +21,14 @@
   --accent-soft: rgba(47, 93, 85, .08);
   --accent-line: rgba(47, 93, 85, .45);
   --alert: #9a4b33;        /* 注意・エラー */
+  --heading: var(--ink);   /* 見出しとロゴの色 */
+  --glass: rgba(251, 250, 247, .92);  /* 3D の上に重ねる半透明のパネル */
+  --primary: var(--ink);   /* 主なボタン（次へ・決定）の地の色 */
+  --primary-hover: #000;
+  --on-primary: var(--paper);
+  --backdrop: rgba(35, 39, 42, .32);
+  --scene-bg: #f3f0ea;     /* 3D の背景色（JS から読む） */
+  --scene-ground: #e9e4da; /* 3D の地面の色（JS から読む） */
 
   /* 文字 */
   --font-sans: 'Noto Sans JP', system-ui, sans-serif;
@@ -33,12 +41,39 @@
   --side: clamp(20px, 4vw, 64px);
   --top: clamp(18px, 3vh, 32px);
 
+  color-scheme: light;
   font-family: var(--font-sans);
   color: var(--ink);
   background: var(--paper);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
+}
+
+/* ---- 黒いテーマ（元のデザインの暗いチャコール + ティール）。右上のボタンで切り替え ---- */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --paper: #313636;
+  --paper-deep: #282c2c;
+  --surface: #3a4040;
+  --ink: #e9efed;
+  --ink-2: #b6c0bd;
+  --ink-3: #87938f;
+  --line: rgba(255, 255, 255, .12);
+  --line-strong: rgba(255, 255, 255, .28);
+  --accent: #27b8ad;
+  --accent-soft: rgba(39, 184, 173, .12);
+  --accent-line: rgba(39, 184, 173, .5);
+  --alert: #f09a7e;
+  --heading: #27b8ad;
+  --glass: rgba(44, 50, 50, .9);
+  --primary: #27b8ad;
+  --primary-hover: #3cc9be;
+  --on-primary: #10201e;
+  --backdrop: rgba(10, 14, 14, .6);
+  --scene-bg: #313636;
+  --scene-ground: #3a4040;
+  --shadow: 0 1px 2px rgba(0, 0, 0, .25), 0 10px 30px rgba(0, 0, 0, .28);
 }
 
 * { box-sizing: border-box; }
@@ -50,9 +85,20 @@ button:disabled { cursor: default; }
 
 /* ---- 全画面で共通のロゴ（左上）。各画面の CSS ではロゴの見た目を指定しない ---- */
 .brand-frame, .genre-logo, .room-logo, .h04-logo, .h05-logo, .shop-logo {
-  color: var(--ink); text-decoration: none; white-space: nowrap;
+  color: var(--heading); text-decoration: none; white-space: nowrap;
   font: 600 clamp(14px, 1.25vw, 17px) var(--font-serif); letter-spacing: .32em;
 }
+
+/* ---- テーマ切り替えボタン（全画面の右上に固定） ---- */
+.hh-theme-toggle {
+  position: fixed; z-index: 50; top: calc(var(--top) - 6px); right: var(--side);
+  display: inline-flex; align-items: center; gap: 8px; height: 30px; padding: 0 12px 0 8px;
+  border: 1px solid var(--line-strong); border-radius: 99px; background: var(--glass); color: var(--ink-2);
+  font: 500 12px var(--font-sans); letter-spacing: .08em; transition: border-color .2s, color .2s;
+}
+.hh-theme-toggle:hover { border-color: var(--ink); color: var(--ink); }
+.hh-theme-toggle i { width: 14px; height: 14px; border-radius: 50%; border: 1px solid currentColor; background: linear-gradient(90deg, currentColor 50%, transparent 50%); }
+@media (max-width: 540px) { .hh-theme-toggle span { display: none; } .hh-theme-toggle { padding: 0 8px; } }
 
 /* ---- 画面番号の英字ラベル（H-02 / GENRE SELECT など）は出さない ---- */
 .screen-code, .room-code, .h04-code { display: none; }
@@ -67,8 +113,8 @@ button:disabled { cursor: default; }
 }
 .hh-button:hover:not(:disabled) { border-color: var(--ink); }
 .hh-button:disabled { opacity: .4; }
-.hh-button.is-primary { border-color: var(--ink); background: var(--ink); color: var(--paper); }
-.hh-button.is-primary:hover:not(:disabled) { background: #000; }
+.hh-button.is-primary { border-color: var(--primary); background: var(--primary); color: var(--on-primary); }
+.hh-button.is-primary:hover:not(:disabled) { background: var(--primary-hover); }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: .01s !important; animation-duration: .01s !important; }

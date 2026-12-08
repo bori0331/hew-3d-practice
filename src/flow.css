@@ -60,7 +60,7 @@ body.is-flow, body.is-flow #app { background: var(--paper); }
   position: fixed; z-index: 8; left: 0; right: 0; top: 0; height: 3px;
   display: flex; gap: 4px; padding: 0 4px; pointer-events: none;
 }
-.flow-step { position: relative; flex: 1; background: rgba(35,39,42,.1); overflow: hidden; }
+.flow-step { position: relative; flex: 1; background: var(--line); overflow: hidden; }
 .flow-step::after { content: ''; position: absolute; inset: 0; transform: scaleX(0); transform-origin: left; background: var(--accent); transition: transform 1s ease; }
 .flow-step.is-current::after { transform: scaleX(var(--flow-progress, .08)); transition-duration: .25s; }
 .flow-step.is-done::after { transform: scaleX(1); }

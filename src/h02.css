@@ -9,7 +9,7 @@
   padding: var(--top) var(--side); pointer-events: none;
 }
 .genre-heading { position: absolute; left: 50%; top: clamp(16px, 2.6vh, 30px); transform: translateX(-50%); text-align: center; white-space: nowrap; }
-.genre-heading h1 { margin: 0; color: var(--ink); font: 600 clamp(24px, 2.6vw, 36px) var(--font-serif); letter-spacing: .2em; }
+.genre-heading h1 { margin: 0; color: var(--heading); font: 600 clamp(24px, 2.6vw, 36px) var(--font-serif); letter-spacing: .2em; }
 .genre-heading p { margin: 10px 0 0; color: var(--ink-2); font: 400 clamp(11px, .95vw, 13px) var(--font-sans); letter-spacing: .12em; }
 
 .model-stage { position: absolute; inset: 0; overflow: hidden; cursor: grab; touch-action: pan-y; }
@@ -18,13 +18,13 @@
 
 .model-label { position: absolute; z-index: 2; top: 76%; transform: translate(-50%, -50%); color: var(--ink-3); font: 500 clamp(14px, 1.3vw, 18px) var(--font-serif); letter-spacing: .2em; pointer-events: none; white-space: nowrap; }
 .label-left { left: 18%; }
-.label-center { left: 50%; top: 80%; color: var(--ink); font-size: clamp(22px, 2.2vw, 32px); font-weight: 600; letter-spacing: .24em; }
+.label-center { left: 50%; top: 80%; color: var(--heading); font-size: clamp(22px, 2.2vw, 32px); font-weight: 600; letter-spacing: .24em; }
 .label-right { left: 82%; }
 
 .arrow-button {
   position: absolute; z-index: 5; top: 46%; transform: translateY(-50%);
   width: 48px; height: 48px; border: 1px solid var(--line-strong); border-radius: 50%;
-  color: var(--ink); background: rgba(251, 250, 247, .8);
+  color: var(--ink); background: var(--glass);
   font: 300 24px/1 var(--font-sans); transition: border-color .2s, background .2s;
 }
 .arrow-button:hover { border-color: var(--ink); background: var(--surface); }

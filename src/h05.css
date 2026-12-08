@@ -3,7 +3,7 @@
   position: relative; width: 100%; height: auto; min-height: 100svh; overflow-x: hidden; overflow-y: auto;
   color: var(--ink); background: var(--paper);
 }
-.h05-header { position: absolute; z-index: 3; top: var(--top); left: var(--side); right: var(--side); display: flex; align-items: center; gap: 22px; }
+.h05-header { position: absolute; z-index: 3; top: var(--top); left: var(--side); right: calc(var(--side) + 150px); /* 右上はテーマ切り替えボタンの場所 */ display: flex; align-items: center; gap: 22px; }
 .h05-header-meta { display: none; } /* 英字の小さな飾りは出さない */
 .h05-menu-button {
   margin-left: auto; display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 16px;
@@ -22,7 +22,7 @@
 .h05-board-heading { width: min(100%, 900px); display: flex; justify-content: space-between; align-items: end; margin: 0 0 12px; }
 .h05-eyebrow { margin: 0 0 6px; color: var(--ink-3); font: 400 11px var(--font-sans); letter-spacing: .14em; }
 .h05-board-heading .h05-eyebrow { display: none; }
-.h05-board-heading h1 { margin: 0; color: var(--ink); font: 600 clamp(20px, 2vw, 28px) var(--font-serif); letter-spacing: .16em; }
+.h05-board-heading h1 { margin: 0; color: var(--heading); font: 600 clamp(20px, 2vw, 28px) var(--font-serif); letter-spacing: .16em; }
 .h05-board-tag { padding: 5px 10px; border: 1px solid var(--line); border-radius: 99px; color: var(--ink-3); font: 400 11px var(--font-sans); letter-spacing: .08em; }
 
 .h05-room-board { position: relative; width: min(100%, 900px); min-height: 0; flex: 1; overflow: hidden; border-radius: var(--radius-lg); background: #b9d3df; box-shadow: var(--shadow); }
@@ -63,7 +63,7 @@
   transition: border-color .16s, background .16s;
 }
 .h05-item:hover:not(:disabled) { border-color: var(--line-strong); background: var(--surface); }
-.h05-item.is-selected { border-color: var(--ink); background: var(--surface); }
+.h05-item.is-selected { border-color: var(--accent); background: var(--surface); }
 .h05-item:disabled { opacity: .42; cursor: not-allowed; }
 .h05-item-figure { width: 28px; height: 20px; display: grid; place-items: center; border: 1px solid rgba(35,39,42,.15); border-radius: 4px; color: var(--ink); background: var(--item-color); }
 .h05-item-figure i { display: none; }
@@ -94,14 +94,14 @@
 .h05-rotate-button:hover { border-color: var(--ink); }
 .h05-next-button {
   min-height: 46px; display: flex; justify-content: space-between; align-items: center; padding: 0 16px;
-  border: 1px solid var(--ink); border-radius: var(--radius); color: var(--paper); background: var(--ink);
+  border: 1px solid var(--primary); border-radius: var(--radius); color: var(--on-primary); background: var(--primary);
   font: 500 14px var(--font-sans); letter-spacing: .08em; transition: background .18s;
 }
-.h05-next-button:hover { background: #000; }
+.h05-next-button:hover { background: var(--primary-hover); }
 .h05-footer { display: none; }
 
 /* ---- メニュー ---- */
-.h05-menu-backdrop { position: fixed; z-index: 10; inset: 0; display: grid; place-items: center; padding: 20px; background: rgba(35, 39, 42, .32); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
+.h05-menu-backdrop { position: fixed; z-index: 10; inset: 0; display: grid; place-items: center; padding: 20px; background: var(--backdrop); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
 .h05-menu-backdrop[hidden] { display: none; }
 .h05-menu-card { position: relative; width: min(420px, 100%); padding: 28px; border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface); box-shadow: 0 24px 60px rgba(35,39,42,.18); }
 .h05-menu-card h2 { margin: 0 0 18px; color: var(--ink); font: 600 22px var(--font-serif); letter-spacing: .12em; }
@@ -122,7 +122,7 @@
   .h05-catalog { grid-template-columns: repeat(3, 1fr); }
 }
 @media (max-width: 520px) {
-  .h05-header { top: 16px; left: 16px; right: 16px; gap: 8px; }
+  .h05-header { top: 16px; left: 16px; right: 60px; gap: 8px; }
   .h05-menu-button { min-height: 36px; padding: 0 10px; font-size: 12px; }
   .h05-workspace { padding: 70px 14px 32px; }
   .h05-board-column { height: 56svh; min-height: 360px; }

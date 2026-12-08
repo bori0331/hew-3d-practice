@@ -3,6 +3,7 @@ import * as THREE from 'three'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 import { createHouse, ROOM } from './houseModel'
 import { disposeScene, type FlowApi, type Mounted } from './flow'
+import { onThemeChange, sceneBackground } from './theme'
 
 export function mount(app: HTMLElement, flow: FlowApi): Mounted {
   document.title = 'HOLO HOUSE | ジャンル選択 H-02'
@@ -69,9 +70,13 @@ export function mount(app: HTMLElement, flow: FlowApi): Mounted {
 
   const scene = new THREE.Scene()
   // 背景は画面の紙色と同じにして、家が「展示台の上の模型」のように見えるようにする
-  const paperColor = new THREE.Color(0xf3f0ea)
+  const paperColor = sceneBackground() // 明るい / 黒いテーマに合わせた色（theme.css の --scene-bg）
   scene.background = paperColor
   scene.fog = new THREE.Fog(paperColor, 18, 34) // 奥の地面を背景色へなじませる
+  const stopThemeWatch = onThemeChange(() => {
+    paperColor.copy(sceneBackground())
+    scene.fog?.color.copy(paperColor)
+  })
 
   const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 100)
   camera.position.set(0, 4.5, 16.5)
@@ -389,6 +394,7 @@ export function mount(app: HTMLElement, flow: FlowApi): Mounted {
   return {
     dispose() {
       alive = false
+      stopThemeWatch()
       cancelAnimationFrame(animationFrameId)
       listeners.abort()
       resizeObserver.disconnect()
