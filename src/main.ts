@@ -4,12 +4,9 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { createHouseModel } from './houseModel'
 
 const requestedScreen = new URLSearchParams(window.location.search).get('screen')
-if (requestedScreen === 'H02') {
-  await import('./h02')
-} else if (requestedScreen === 'H03') {
-  await import('./h03')
-} else if (requestedScreen === 'H04') {
-  await import('./h04')
+if (requestedScreen === 'H02' || requestedScreen === 'H03' || requestedScreen === 'H04') {
+  // H-02 → H-03 → H-04 は、ページを読み込み直さずに 1 つの画面で映像のようにつなげて見せる（flow.ts）
+  await (await import('./flow')).startFlow(requestedScreen)
 } else if (requestedScreen === 'H05') {
   await import('./h05')
 } else if (requestedScreen === 'H06') {
