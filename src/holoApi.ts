@@ -10,7 +10,13 @@
 // 固定データに退避します（展示では通信断が必ず起きるため）。
 // =====================================================================
 
-const BASE = ((import.meta.env.VITE_HOLO_API_URL as string | undefined) ?? 'http://localhost:8000').replace(/\/$/, '')
+// VITE_HOLO_API_URL があればそれを使う。
+// 無ければ、開発中（npm run dev）は同じアドレスの /api（vite.config.ts の proxy が 8000 へ中継）、
+// ビルド後は http://localhost:8000 を直接呼ぶ。
+const BASE = (
+  (import.meta.env.VITE_HOLO_API_URL as string | undefined) ||
+  (import.meta.env.DEV ? '' : 'http://localhost:8000')
+).replace(/\/$/, '')
 
 export type ApiItem = {
   item_id: number
