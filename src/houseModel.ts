@@ -10,6 +10,7 @@ import { cloneWithRepeat, createWallTextures, createWoodFloorTextures } from './
 import type { FloorTone } from './h03Textures'
 import { createBoardTextures, createConcreteTextures, createDoorTextures, createExteriorTextures, createRoofTextures } from './exteriorTextures'
 import type { ExteriorKind, RoofKind, SurfaceTextures } from './exteriorTextures'
+import { createGardenAccent } from './h02Sets'
 
 /** 部屋の大きさ（単位：メートル）。床の上面が y = 0、部屋の中心が x = z = 0。 */
 export const ROOM = { width: 5.4, depth: 4.4, height: 2.8, thickness: 0.15 }
@@ -462,7 +463,12 @@ export function createHouse(styleName: HouseStyle, options: HouseOptions): House
 // 以下はチーム側で追加された createHouseModel（main.ts などで使用）
 // =====================================================================
 
-export function createHouseModel(cutaway = false) {
+/**
+ * H-01 / H-04 / H-05 の、庭付きの家。
+ * style を渡すと、H-02 で選んだジャンルの仕上げ（外壁・屋根・窓枠・扉・柵・庭の植栽）になる。
+ * 部屋の中・壁の差し替え・季節の庭などの仕組みは、ジャンルに関係なく同じ。
+ */
+export function createHouseModel(cutaway = false, style?: HouseStyle) {
 const house = new THREE.Group()
 house.scale.setScalar(1.75)
 const room = new THREE.Group()
@@ -910,6 +916,104 @@ for (const z of [fenceNorth, fenceSouth]) {
 }
 
 
+// ---------------------------------------------------------------
+// ジャンルの仕上げ（style があるときだけ）
+// ---------------------------------------------------------------
+let gardenLantern: { light: THREE.PointLight; glass: THREE.MeshStandardMaterial } | null = null
+if (style) {
+  const spec = STYLES[style]
+  // 模様を「実際の寸法（メートル）」で貼るための UV を作り直す。
+  // 箱ごとに大きさが違っても、板の幅や瓦の大きさがそろう。
+  const toMeters = new THREE.Vector3(2.2 * 1.75, 1.75, 2.2 * 1.75) // room と house の拡大率
+  const meterUV = (mesh: THREE.Mesh, extraScale = new THREE.Vector3(1, 1, 1)) => {
+    const geometry = mesh.geometry
+    const position = geometry.attributes.position
+    const normal = geometry.attributes.normal
+    const uv = geometry.attributes.uv
+    const p = new THREE.Vector3()
+    const n = new THREE.Vector3()
+    for (let i = 0; i < position.count; i++) {
+      p.fromBufferAttribute(position, i).add(mesh.position).multiply(toMeters).multiply(extraScale)
+      n.fromBufferAttribute(normal, i)
+      const ax = Math.abs(n.x), ay = Math.abs(n.y), az = Math.abs(n.z)
+      if (ax >= ay && ax >= az) uv.setXY(i, p.z, p.y)
+      else if (az >= ay) uv.setXY(i, p.x, p.y)
+      else uv.setXY(i, p.x, p.z)
+    }
+    uv.needsUpdate = true
+  }
+  const skin = (set: SurfaceTextures, rotation = 0) => {
+    for (const texture of [set.map, set.bumpMap]) {
+      texture.repeat.set(1 / set.metersPerTile, 1 / set.metersPerTile)
+      texture.rotation = rotation
+    }
+  }
+
+  // 外壁
+  const siding = createExteriorTextures(spec.siding, 8)
+  skin(siding)
+  exterior.color.set(spec.exterior)
+  exterior.map = siding.map
+  exterior.bumpMap = siding.bumpMap
+  exterior.bumpScale = 2.2
+  exterior.side = THREE.FrontSide
+  exterior.needsUpdate = true
+  house.traverse((object) => {
+    if (object instanceof THREE.Mesh && object.material === exterior && object.geometry.attributes.uv) meterUV(object)
+  })
+
+  // 窓枠・扉
+  frameMaterial.color.set(spec.frame)
+  doorMaterial.color.set(spec.door)
+  doorMaterial.metalness = 0
+  if (style !== 'modern') {
+    const doorTextures = createDoorTextures(8)
+    doorMaterial.map = doorTextures.map
+    doorMaterial.bumpMap = doorTextures.bumpMap
+    doorMaterial.bumpScale = 2
+    doorMaterial.roughness = 0.62
+  }
+  doorMaterial.needsUpdate = true
+
+  // 屋根：モダンは陸屋根に置き換え、ほかは屋根材の模様を貼る
+  if (style === 'modern') {
+    for (const child of roofGroup.children) child.visible = false
+    addBox(roofGroup, [2.62, 0.12, 2.18], [0, 1.80, 0], new THREE.MeshStandardMaterial({ color: 0x2f3437, roughness: 0.55 }))
+    addBox(roofGroup, [2.64, 0.025, 2.2], [0, 1.872, 0], new THREE.MeshStandardMaterial({ color: 0xb9bdc0, metalness: 0.8, roughness: 0.3 }))
+  } else {
+    const roofing = createRoofTextures(spec.roofing, 8)
+    skin(roofing)
+    roofMaterial.color.set(spec.roof)
+    roofMaterial.map = roofing.map
+    roofMaterial.bumpMap = roofing.bumpMap
+    roofMaterial.bumpScale = 3
+    roofMaterial.roughness = style === 'japanese' ? 0.6 : 0.9
+    roofMaterial.needsUpdate = true
+    roofGroup.traverse((object) => {
+      // 斜面の板は傾いているので、板そのものの向き（ローカル座標）で貼る
+      if (object instanceof THREE.Mesh && object.material === roofMaterial) meterUV(object)
+    })
+  }
+
+  // 柵と飛び石
+  if (style === 'modern') fenceWood.color.set(0x34383b)
+  if (style === 'japanese') fenceWood.color.set(0xa9965f)
+  if (style === 'japanese') stoneMaterial.color.set(0x8c877e)
+
+  // 芝生の上に、ジャンルらしい植栽を置く
+  const accent = createGardenAccent(style)
+  accent.group.scale.setScalar(0.85)
+  accent.group.position.set(lawnCenterX + 0.55, 0.03, lawnNorth + 1.05)
+  accent.group.traverse((object) => {
+    if (object instanceof THREE.Mesh) {
+      object.castShadow = true
+      object.receiveShadow = true
+    }
+  })
+  landscape.add(accent.group)
+  if (accent.lantern && accent.lanternGlass) gardenLantern = { light: accent.lantern, glass: accent.lanternGlass }
+}
+
 if (cutaway) {
   roofGroup.visible = false
   eastWallGroup.visible = false
@@ -926,5 +1030,7 @@ return {
   floorMaterial,
   soilMaterial,
   seasons: { petalMaterials, flowerCenterMaterial, stemMaterial, leafMaterial, grassMaterial, grassBlades },
+  /** 和風の庭の石灯籠（夜に灯す）。ほかのジャンルでは null */
+  gardenLantern,
 }
 }

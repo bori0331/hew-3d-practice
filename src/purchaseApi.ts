@@ -17,7 +17,7 @@ import { createPurchase, createSession } from './holoApi'
 
 export type OrderLine = { id: string; name: string; price: number; count: number }
 export type PurchaseResult =
-  | { ok: true; orderId: string; total: number }
+  | { ok: true; orderId: string; total: number; sessionId?: number }
   | { ok: false; message: string }
   | { ok: 'redirecting' } // Stripe の決済ページへ移動中
 
@@ -36,7 +36,7 @@ export async function submitPurchase(lines: OrderLine[]): Promise<PurchaseResult
         for (let i = 0; i < line.count; i++) itemIds.push(id)
       }
       const { total } = await createPurchase(sessionId, itemIds)
-      return { ok: true, orderId: `HH-${String(sessionId).padStart(4, '0')}`, total }
+      return { ok: true, orderId: `HH-${String(sessionId).padStart(4, '0')}`, total, sessionId }
     } catch (err) {
       console.warn('[holo] API への記録に失敗しました。仮の購入で続行します', err)
       // 下の「仮の実装」へ落ちる

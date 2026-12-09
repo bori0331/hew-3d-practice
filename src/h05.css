@@ -3,7 +3,7 @@
   position: relative; width: 100%; height: auto; min-height: 100svh; overflow-x: hidden; overflow-y: auto;
   color: var(--ink); background: var(--paper);
 }
-.h05-header { position: absolute; z-index: 3; top: var(--top); left: var(--side); right: calc(var(--side) + 150px); /* 右上はテーマ切り替えボタンの場所 */ display: flex; align-items: center; gap: 22px; }
+.h05-header { position: absolute; z-index: 3; top: var(--top); left: var(--side); right: calc(var(--side) + 270px); /* 右上は音とテーマの切り替えボタンの場所 */ display: flex; align-items: center; gap: 22px; }
 .h05-header-meta { display: none; } /* 英字の小さな飾りは出さない */
 .h05-menu-button {
   margin-left: auto; display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 16px;
@@ -122,7 +122,7 @@
   .h05-catalog { grid-template-columns: repeat(3, 1fr); }
 }
 @media (max-width: 520px) {
-  .h05-header { top: 16px; left: 16px; right: 60px; gap: 8px; }
+  .h05-header { top: 16px; left: 16px; right: 100px; gap: 8px; }
   .h05-menu-button { min-height: 36px; padding: 0 10px; font-size: 12px; }
   .h05-workspace { padding: 70px 14px 32px; }
   .h05-board-column { height: 56svh; min-height: 360px; }
@@ -130,3 +130,6 @@
   .h05-tools { padding: 12px; }
   .h05-catalog { grid-template-columns: repeat(2, 1fr); }
 }
+
+/* 時間帯の切り替えは、右上の凡例と重ならないよう盤面の右下に置く */
+.h05-room-board .hh-time { top: auto; bottom: 14px; }

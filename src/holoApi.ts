@@ -97,3 +97,17 @@ export async function endSession(sessionId: number, operationCount = 0): Promise
     /* 記録できなくても画面は進める */
   }
 }
+
+/** 完成状態（H-08 の「あなたの家」）を体験の記録に残し、体験を終える。失敗しても画面は進める。 */
+export async function saveSnapshot(sessionId: number, snapshot: string): Promise<boolean> {
+  try {
+    const response = await fetch(`${BASE}/api/sessions/${sessionId}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ snapshot, ended: true }),
+    })
+    return response.ok
+  } catch {
+    return false
+  }
+}

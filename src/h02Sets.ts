@@ -315,3 +315,61 @@ export function createGenreSet(style: HouseStyle): GenreSet {
   if (style === 'natural') return naturalSet()
   return japaneseSet()
 }
+
+/**
+ * H-04 / H-05 の庭に置く「ジャンルらしい植栽」（家の右の芝生の上に置く）。
+ * モダン … オリーブ + 細い草の植栽ボックス / ナチュラル … 丸い広葉樹と植え込み / 和風 … 松 + 石灯籠
+ * 戻り値の lantern は和風だけ（夜に灯す）。
+ */
+export function createGardenAccent(style: HouseStyle): GenreSet {
+  const group = new THREE.Group()
+  const random = seeded(style === 'modern' ? 911 : style === 'natural' ? 922 : 933)
+  if (style === 'modern') {
+    const olive = new THREE.Group()
+    olive.add(trunk(1.5, 0.05, 0x6f655a, 0.25))
+    for (let i = 0; i < 6; i++) {
+      const leaf = foliage(0.28 + random() * 0.14, 0x8a9a78, random, 0.75)
+      leaf.position.set(0.25 + (random() - 0.5) * 0.7, 1.35 + random() * 0.55, (random() - 0.5) * 0.5)
+      olive.add(leaf)
+    }
+    group.add(olive)
+    const planter = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.3, 0.36), new THREE.MeshStandardMaterial({ color: 0xa8a6a1, roughness: 0.9 }))
+    planter.position.set(0.2, 0.15, 1.3)
+    planter.castShadow = planter.receiveShadow = true
+    group.add(planter)
+    const grass = new THREE.MeshStandardMaterial({ color: 0x7d8f5a, roughness: 0.9 })
+    for (let i = 0; i < 50; i++) {
+      const blade = new THREE.Mesh(new THREE.ConeGeometry(0.012, 0.3 + random() * 0.3, 3), grass)
+      blade.position.set(-0.45 + random() * 1.3, 0.45, 1.18 + random() * 0.24)
+      blade.rotation.set((random() - 0.5) * 0.6, random() * 3, (random() - 0.5) * 0.6)
+      group.add(blade)
+    }
+    return { group }
+  }
+  if (style === 'natural') {
+    const tree = new THREE.Group()
+    tree.add(trunk(1.2, 0.07, 0x6b513a, 0.1))
+    for (let i = 0; i < 7; i++) {
+      const leaf = foliage(0.42 + random() * 0.2, [0x6f8f4e, 0x7e9c57, 0x668645][i % 3], random, 0.85)
+      leaf.position.set((random() - 0.5) * 0.9, 1.45 + random() * 0.75, (random() - 0.5) * 0.8)
+      tree.add(leaf)
+    }
+    group.add(tree)
+    for (const [x, z, r] of [[0.7, 1.1, 0.24], [0.95, 1.3, 0.18], [-0.6, 1.2, 0.22]] as const) {
+      const bush = foliage(r, 0x5f7f45, random, 0.8)
+      bush.position.set(x, r * 0.6, z)
+      group.add(bush)
+    }
+    return { group }
+  }
+  const japanese = japaneseSet()
+  // 和風セットから、松と石灯籠だけを持ってくる（砂利・竹垣・苔は H-02 用）
+  const keep = japanese.group.children.filter((child) => child instanceof THREE.Group)
+  for (const child of keep) {
+    child.position.x -= child.position.x > 0 ? 2.3 : -1.6
+    child.position.z -= 1.0
+    group.add(child)
+  }
+  return { group, lantern: japanese.lantern, lanternGlass: japanese.lanternGlass }
+}
+

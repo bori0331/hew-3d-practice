@@ -253,7 +253,7 @@ export function mount(app: HTMLElement, flow: FlowApi): Mounted {
       done: 'まもなく壁と床の選択へ進みます',
     }
     phaseText.textContent = labels[phase]
-    nextButton.disabled = false // 映像の途中でも NEXT で先へ進める
+    nextButton.disabled = phase !== 'done' // 遷移図：演出は毎回必ず最後まで再生する
     replayButton.hidden = phase !== 'done'
     // 映像のように、演出が終わったら少し余韻をおいて自動で H-04 へ
     if (phase === 'done' && autoNextTimer === undefined) autoNextTimer = window.setTimeout(() => flow.go('H04'), AUTO_NEXT_MS)

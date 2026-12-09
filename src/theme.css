@@ -119,3 +119,42 @@ button:disabled { cursor: default; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: .01s !important; animation-duration: .01s !important; }
 }
+
+/* ---- 時間帯の切り替え（H-04 / H-05 の 3D 表示の右上） ---- */
+.hh-time {
+  position: absolute; z-index: 3; top: 16px; right: 16px;
+  display: inline-flex; padding: 3px; gap: 2px; border: 1px solid var(--line); border-radius: 99px;
+  background: var(--glass); box-shadow: var(--shadow);
+}
+.hh-time button {
+  min-width: 44px; height: 28px; padding: 0 10px; border: 0; border-radius: 99px; background: none;
+  color: var(--ink-2); font: 500 12px var(--font-sans); letter-spacing: .08em; transition: background .2s, color .2s;
+}
+.hh-time button:hover { color: var(--ink); }
+.hh-time button[aria-pressed="true"] { background: var(--primary); color: var(--on-primary); }
+
+/* ---- 音のオン／オフ（右上、テーマ切り替えの左） ---- */
+.hh-sound-toggle {
+  position: fixed; z-index: 50; top: calc(var(--top) - 6px); right: calc(var(--side) + 132px);
+  display: inline-flex; align-items: center; gap: 8px; height: 30px; padding: 0 12px 0 10px;
+  border: 1px solid var(--line-strong); border-radius: 99px; background: var(--glass); color: var(--ink-2);
+  font: 500 12px var(--font-sans); letter-spacing: .08em; transition: border-color .2s, color .2s;
+}
+.hh-sound-toggle:hover { border-color: var(--ink); color: var(--ink); }
+/* 音の波を表す 3 本の線。音なしのときは低く止まる */
+.hh-sound-toggle i { display: inline-flex; align-items: flex-end; gap: 2px; width: 12px; height: 12px; }
+.hh-sound-toggle i::before, .hh-sound-toggle i::after { content: ''; width: 2px; height: 3px; background: currentColor; border-radius: 1px; }
+.hh-sound-toggle i { background: linear-gradient(currentColor, currentColor) center bottom / 2px 3px no-repeat; }
+.hh-sound-toggle i.is-on::before { animation: hh-sound 1.1s ease-in-out infinite; }
+.hh-sound-toggle i.is-on::after { animation: hh-sound 1.1s ease-in-out .35s infinite; }
+.hh-sound-toggle i.is-on { background-size: 2px 9px; }
+@keyframes hh-sound { 0%, 100% { height: 4px; } 50% { height: 11px; } }
+@media (max-width: 540px) { .hh-sound-toggle span { display: none; } .hh-sound-toggle { right: calc(var(--side) + 44px); padding: 0 8px; } }
+
+/* ---- 「あと ○ 秒で最初の画面に戻ります」の案内（画面下の中央） ---- */
+.hh-idle-notice {
+  position: fixed; z-index: 60; left: 50%; bottom: clamp(84px, 12vh, 110px); transform: translateX(-50%);
+  margin: 0; padding: 8px 16px; border: 1px solid var(--line); border-radius: 99px; background: var(--glass); box-shadow: var(--shadow);
+  color: var(--alert); font: 500 13px var(--font-sans); letter-spacing: .04em; white-space: nowrap;
+}
+

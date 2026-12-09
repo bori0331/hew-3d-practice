@@ -4,26 +4,37 @@ import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { createHouseModel } from './houseModel'
 import { getTheme, initTheme, mountThemeToggle, onThemeChange, sceneBackground, sceneGround } from './theme'
+import { initSound, setAmbience } from './sound'
+import { selectedStyle } from './genre'
 
 // 明るい / 黒いテーマ：保存されている方で始めて、右上に切り替えボタンを置く（全画面共通）
 initTheme()
 mountThemeToggle()
+// 音（環境音と操作音）：右上の「音」ボタンでオン／オフ
+initSound()
 
 const requestedScreen = new URLSearchParams(window.location.search).get('screen')
 if (requestedScreen === 'H02' || requestedScreen === 'H03' || requestedScreen === 'H04') {
   // H-02 → H-03 → H-04 は、ページを読み込み直さずに 1 つの画面で映像のようにつなげて見せる（flow.ts）
   await (await import('./flow')).startFlow(requestedScreen)
 } else if (requestedScreen === 'H05') {
+  setAmbience(selectedStyle()) // 選んだジャンルの環境音
   await import('./h05')
 } else if (requestedScreen === 'H06') {
+  setAmbience(selectedStyle())
   // 画面を描く前に、DB から商品カタログを読み込む（失敗しても退避データで動く）
   await (await import('./shopData')).ensureCatalog()
   await import('./h06')
 } else if (requestedScreen === 'H07') {
+  setAmbience(selectedStyle())
   await (await import('./shopData')).ensureCatalog()
   await import('./h07')
+} else if (requestedScreen === 'H08') {
+  // 完成・スナップショット（H-07 で「確定」したあと）
+  await import('./h08')
 } else {
 
+setAmbience('idle') // 待機中は、ごく静かな空気の音だけ
 const app = document.querySelector<HTMLDivElement>('#app')!
 app.innerHTML = `
   <main class="waiting-screen">

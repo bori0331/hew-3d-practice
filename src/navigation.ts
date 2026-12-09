@@ -5,7 +5,7 @@
 //   H-05 を作ったら、下の AVAILABLE の H05 を true にするだけで H-06 の PREV がつながります。
 // =====================================================================
 
-export type ScreenId = 'H01' | 'H02' | 'H03' | 'H04' | 'H05' | 'H06' | 'H07'
+export type ScreenId = 'H01' | 'H02' | 'H03' | 'H04' | 'H05' | 'H06' | 'H07' | 'H08'
 
 /** 画面ができているかどうか */
 const AVAILABLE: Record<ScreenId, boolean> = {
@@ -16,6 +16,7 @@ const AVAILABLE: Record<ScreenId, boolean> = {
   H05: true,
   H06: true,
   H07: true,
+  H08: true,
 }
 
 /** 指定した画面へ移動する。画面がまだ無いときは移動せず false を返す。 */

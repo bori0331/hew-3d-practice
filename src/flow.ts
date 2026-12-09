@@ -13,6 +13,9 @@
 // =====================================================================
 import './flow.css'
 import * as THREE from 'three'
+import { setAmbience, sfx } from './sound'
+import { selectedStyle } from './genre'
+import { createIdleNotice, startIdleReturn } from './idleReturn'
 
 export type FlowScreen = 'H02' | 'H03' | 'H04'
 
@@ -134,6 +137,9 @@ export async function startFlow(first: FlowScreen) {
     if (busy || current?.id === id) return
     busy = true
     const previous = current
+    if (previous) sfx.whoosh() // 場面が切り替わる風の音
+    // H-02 は画面の中でジャンルごとに環境音を変える。H-03 / H-04 は選んだジャンルの環境音
+    if (id !== 'H02') setAmbience(selectedStyle())
 
     // 1. 直前の映像を止め絵にして、上に重ねる
     const still = previous?.mounted.snapshot() ?? null
@@ -190,6 +196,8 @@ export async function startFlow(first: FlowScreen) {
     },
   }
 
+  // 遷移図：H-02〜H-04 は、30 秒操作がなければ H-01 へ（H-03 の演出中も数える）
+  startIdleReturn(createIdleNotice())
   window.addEventListener('pagehide', () => current?.mounted.dispose(), { once: true })
   await go(first)
 }

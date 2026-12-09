@@ -14,6 +14,7 @@ import type { HouseStyle } from './houseModel'
 import { createGenreSet } from './h02Sets'
 import { disposeScene, type FlowApi, type Mounted } from './flow'
 import { getTheme, onThemeChange } from './theme'
+import { setAmbience, sfx } from './sound'
 
 // ---------------------------------------------------------------------
 // 1. ジャンルの中身（文章・光・カメラ）
@@ -306,6 +307,8 @@ export function mount(app: HTMLElement, flow: FlowApi): Mounted {
     if (next === selectedIndex) return
     move = { from: selectedIndex, to: next, start: performance.now() }
     selectedIndex = next
+    setAmbience(GENRES[next].style) // 環境音もそのジャンルのものへ
+    sfx.whoosh()
     message.textContent = ''
     copy.classList.add('is-changing')
     window.setTimeout(() => {
@@ -330,6 +333,7 @@ export function mount(app: HTMLElement, flow: FlowApi): Mounted {
     chooseButton.style.setProperty('--hold', '0')
   }
   function choose() {
+    sfx.confirm()
     const genre = GENRES[selectedIndex]
     sessionStorage.setItem('holoHouseSelectedGenre', JSON.stringify({ name: genre.name, description: genre.description, style: genre.style }))
     message.textContent = `「${genre.name}」の家に決めました`
@@ -404,6 +408,7 @@ export function mount(app: HTMLElement, flow: FlowApi): Mounted {
   const stopThemeWatch = onThemeChange(() => { /* 次のフレームの applyMood で新しいテーマの色になる */ })
 
   renderCopy()
+  setAmbience(GENRES[selectedIndex].style)
   flow.progress(0.3)
   animationFrameId = requestAnimationFrame(animate)
 

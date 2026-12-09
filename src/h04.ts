@@ -1,6 +1,9 @@
 import './h04.css'
 import * as THREE from 'three'
 import { createHouseModel } from './houseModel'
+import { selectedStyle } from './genre'
+import { createTimeOfDay, mountTimeControl } from './timeOfDay'
+import { saveDesign } from './design'
 import { disposeScene, type FlowApi, type Mounted } from './flow'
 
 export function mount(app: HTMLElement, flow: FlowApi): Mounted {
@@ -75,7 +78,8 @@ export function mount(app: HTMLElement, flow: FlowApi): Mounted {
   renderer.shadowMap.type = THREE.PCFSoftShadowMap
   stage.prepend(renderer.domElement)
 
-  scene.add(new THREE.HemisphereLight(0xe8f6ff, 0x59634c, 2.15))
+  const hemi = new THREE.HemisphereLight(0xe8f6ff, 0x59634c, 2.15)
+  scene.add(hemi)
   const sun = new THREE.DirectionalLight(0xffedcf, 3)
   sun.position.set(-5, 9, 7)
   sun.castShadow = true
@@ -102,8 +106,12 @@ export function mount(app: HTMLElement, flow: FlowApi): Mounted {
   }
   scene.add(tileGrid)
 
-  const houseModel = createHouseModel(true)
+  const houseStyle = selectedStyle() // H-02 で選んだジャンルの家（庭付き）
+  const houseModel = createHouseModel(true, houseStyle)
   const house = houseModel.house
+  // 時間帯（朝・昼・夕方・夜）。右上のボタンで切り替え、H-05 にも引き継ぐ
+  const time = createTimeOfDay({ scene, renderer, sun, hemi, house, interiorPosition: [0, 1.2, 0], lantern: houseModel.gardenLantern, grids: [tileGrid] })
+  mountTimeControl(stage, time)
   scene.add(house)
 
   const plasterCanvas = document.createElement('canvas')
@@ -129,7 +137,8 @@ export function mount(app: HTMLElement, flow: FlowApi): Mounted {
   plasterBump.wrapS = THREE.RepeatWrapping
   plasterBump.wrapT = THREE.RepeatWrapping
   plasterBump.repeat.set(2, 2)
-  for (const material of houseModel.wallMaterials) {
+  // 漆喰の模様は部屋の内側の壁だけ（外壁はジャンルの仕上げのまま）
+  for (const material of houseModel.wallMaterials.slice(1)) {
     material.map = plasterTexture
     material.bumpMap = plasterBump
     material.bumpScale = 0.012
@@ -431,7 +440,19 @@ export function mount(app: HTMLElement, flow: FlowApi): Mounted {
       winterSnow.visible = selectedIndex.garden === 3
       refreshMaterialTargets()
     }
+    rememberDesign()
     renderOptions()
+  }
+
+  /** 選んだ壁・床・庭を覚えておく（H-08 の「あなたの家」で使う） */
+  function rememberDesign() {
+    const wall = wallOptions[selectedIndex.wall]
+    const floor = floorOptions[selectedIndex.floor]
+    saveDesign({
+      wall: { name: wall.name, color: wall.color, insideColor: wall.insideColor },
+      floor: { name: floor.name, color: floor.color, woodGrain: floor.woodGrain },
+      garden: { name: gardenOptions[selectedIndex.garden].name, index: selectedIndex.garden },
+    })
   }
 
   categoryButtons.forEach((button) => button.addEventListener('click', () => {
@@ -468,6 +489,7 @@ export function mount(app: HTMLElement, flow: FlowApi): Mounted {
   resizeObserver.observe(stage)
   resize()
   renderOptions()
+  rememberDesign() // 何も選ばずに進んでも、最初の選択を覚えておく
 
   // 場面に入ったときのカメラ：少し遠く・高い位置から、いつもの位置へゆっくり降りてくる
   const cameraHome = camera.position.clone()
@@ -499,8 +521,11 @@ export function mount(app: HTMLElement, flow: FlowApi): Mounted {
       target.material.color.lerp(target.color, 0.14)
       target.material.roughness += (target.roughness - target.material.roughness) * 0.14
     })
-    if (scene.background instanceof THREE.Color) scene.background.lerp(gardenTargets.sky, 0.045)
-    if (scene.fog) scene.fog.color.lerp(gardenTargets.sky, 0.045)
+    // 空の色 = 季節の空 × 時間帯の色味（朝・昼・夕方・夜）
+    time.update()
+    const sky = time.sky(gardenTargets.sky)
+    if (scene.background instanceof THREE.Color) scene.background.lerp(sky, 0.045)
+    if (scene.fog) scene.fog.color.lerp(sky, 0.045)
     groundMaterial.color.lerp(gardenTargets.ground, 0.045)
     renderer.render(scene, camera)
   }
@@ -526,6 +551,7 @@ export function mount(app: HTMLElement, flow: FlowApi): Mounted {
       listeners.abort()
       resizeObserver.disconnect()
       finishSurfaceMotion()
+      time.dispose()
       disposeScene(scene)
       renderer.dispose()
     },
