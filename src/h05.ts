@@ -1,6 +1,10 @@
 import './h05.css'
 import * as THREE from 'three'
 import { createHouseModel } from './houseModel'
+import { selectedStyle } from './genre'
+import { createTimeOfDay, mountTimeControl } from './timeOfDay'
+import { applyDesign, saveFurniture, saveLayout, savePlanImage } from './design'
+import { createIdleNotice, startIdleReturn } from './idleReturn'
 import { goToScreen } from './navigation'
 import { CATALOG, PLACED_KEY, ensureCatalog } from './shopData'
 
@@ -63,6 +67,21 @@ async function finishPlacement() {
   if (missing.length > 0) {
     console.warn('[holo] 商品マスタに無いため購入対象から外しました:', missing.join('、'))
   }
+  // H-08 の「あなたの家」用に、上から見た配置の画像と、置いた家具の名前を覚えておく
+  try {
+    renderer.render(scene, camera)
+    const full = renderer.domElement
+    const thumb = document.createElement('canvas')
+    const width = 900
+    thumb.width = width
+    thumb.height = Math.round((full.height / full.width) * width)
+    thumb.getContext('2d')!.drawImage(full, 0, 0, thumb.width, thumb.height)
+    savePlanImage(thumb.toDataURL('image/jpeg', 0.82))
+  } catch { /* 画像が作れなくても先へ進む */ }
+  const nameCounts = new Map<string, number>()
+  for (const piece of placedPieces) nameCounts.set(piece.type.name, (nameCounts.get(piece.type.name) ?? 0) + 1)
+  try { saveLayout(placedPieces.map((piece) => { piece.object.updateMatrix(); return piece.object.toJSON() })) } catch { /* 入りきらなければ省略 */ }
+  saveFurniture([...nameCounts].map(([name, count]) => ({ name, count })))
   if (!goToScreen('H06')) {
     statusElement.textContent = '購入画面へ移動できませんでした'
   }
@@ -82,31 +101,30 @@ app.innerHTML = `
   <main class="h05-screen">
     <header class="h05-header">
       <a class="h05-logo" href="?" aria-label="HOLO HOUSE トップ">HOLO HOUSE</a>
-      <div class="h05-header-meta"><span>H-05</span><span>FURNITURE PLANNER</span></div>
-      <button class="h05-menu-button" id="h05-menu-open" type="button" aria-expanded="false">メニュー <span>☰</span></button>
+            <button class="h05-menu-button" id="h05-menu-open" type="button" aria-expanded="false">メニュー</button>
     </header>
     <section class="h05-workspace">
       <div class="h05-board-column">
-        <div class="h05-board-heading"><div><p class="h05-eyebrow">ROOM PLAN / 8 × 8</p><h1>家具・小物を配置</h1></div><span class="h05-board-tag" id="h05-camera-label">CAMERA / ARRIVAL</span></div>
+        <div class="h05-board-heading"><div><h1>家具・小物を配置</h1></div><span class="h05-board-tag" id="h05-camera-label">移動中</span></div>
         <div class="h05-room-board" id="h05-stage" aria-label="H-04の家を俯瞰した家具配置画面">
-          <div class="h05-stage-caption"><span id="h05-stage-status">H-04から移動中</span><span class="h05-stage-legend"><i></i>玄関ドア　・　8 × 8 ROOM GRID</span></div>
+          <div class="h05-stage-caption"><span id="h05-stage-status">H-04から移動中</span><span class="h05-stage-legend"><i></i>玄関ドア</span></div>
           <div class="h05-hand-pointer" id="h05-hand-pointer" aria-hidden="true"><span></span></div>
         </div>
-        <div class="h05-board-footer"><span id="h05-status">カメラが真上へ移動しています…</span><span>SNAP TO GRID</span></div>
+        <div class="h05-board-footer"><span id="h05-status">カメラが真上へ移動しています…</span></div>
       </div>
       <aside class="h05-tools">
-        <section class="h05-points-card"><div><p class="h05-eyebrow">REMAINING POINTS</p><strong id="h05-points">16</strong><span> / 16 pt</span></div><span class="h05-points-icon">✳</span><div class="h05-points-meter"><i id="h05-meter"></i></div></section>
-        <section class="h05-inventory"><div class="h05-section-title"><div><p class="h05-eyebrow">FURNITURE</p><h2>置くものを選ぶ</h2></div><span id="h05-count">0 / 8</span></div><div class="h05-catalog" id="h05-catalog"></div></section>
+        <section class="h05-points-card"><div><p class="h05-eyebrow">残りポイント</p><strong id="h05-points">16</strong><span> / 16 pt</span></div><div class="h05-points-meter"><i id="h05-meter"></i></div></section>
+        <section class="h05-inventory"><div class="h05-section-title"><div><h2>置くものを選ぶ</h2></div><span id="h05-count">0 / 8</span></div><div class="h05-catalog" id="h05-catalog"></div></section>
         <section class="h05-hand-card"><div class="h05-hand-copy"><span class="h05-camera-mark">◎</span><div><strong>手でつかむ</strong><p id="h05-hand-status">指が触れている間だけつかみます</p></div></div><button class="h05-camera-button" id="h05-camera-button" type="button">カメラを起動</button><div class="h05-sensitivity"><label for="h05-sensitivity">操作感度 <output id="h05-sensitivity-value">70%</output></label><input id="h05-sensitivity" type="range" min="50" max="100" step="5" value="70"></div><video id="h05-video" playsinline muted></video></section>
         <div class="h05-tool-hint"><span>操作</span><p>家具を選ぶ → つかんで移動 → 離して設置。Rキーまたはボタンで90°回転、ダブルクリックで戻せます。</p><button class="h05-rotate-button" id="h05-rotate" type="button">↻　選択中の家具を90°回転</button></div>
         <button class="h05-next-button" id="h05-next" type="button"><span>配置を完了</span><span>次へ　→</span></button>
       </aside>
     </section>
-    <footer class="h05-footer"><span>HOLO HOUSE / ROOM CUSTOMIZE</span><span>家具は8 × 8の床グリッドに沿って配置されます</span></footer>
+    
     <div class="h05-menu-backdrop" id="h05-menu" hidden>
       <section class="h05-menu-card" role="dialog" aria-modal="true" aria-labelledby="h05-menu-title">
         <button class="h05-menu-close" id="h05-menu-close" type="button" aria-label="メニューを閉じる">×</button>
-        <p class="h05-eyebrow">HOLO HOUSE / MENU</p><h2 id="h05-menu-title">カスタマイズ</h2>
+        <h2 id="h05-menu-title">カスタマイズ</h2>
         <a href="?screen=H04"><span>01</span><span>壁・床を選ぶ</span><span>↗</span></a>
         <a class="is-current" href="?screen=H05"><span>02</span><span>家具を配置</span><span>●</span></a>
         <a href="?screen=H04&category=garden"><span>03</span><span>外装・庭</span><span>↗</span></a>
@@ -176,7 +194,8 @@ renderer.shadowMap.enabled = true
 renderer.shadowMap.type = THREE.PCFSoftShadowMap
 stage.prepend(renderer.domElement)
 
-scene.add(new THREE.HemisphereLight(0xe8f6ff, 0x59634c, 2.15))
+const hemi = new THREE.HemisphereLight(0xe8f6ff, 0x59634c, 2.15)
+scene.add(hemi)
 const sun = new THREE.DirectionalLight(0xffedcf, 3)
 sun.position.set(-5, 9, 7)
 sun.castShadow = true
@@ -201,10 +220,16 @@ for (const material of Array.isArray(outsideTileGrid.material) ? outsideTileGrid
 }
 scene.add(outsideTileGrid)
 
-const houseModel = createHouseModel(true)
+const houseModel = createHouseModel(true, selectedStyle()) // H-02 で選んだジャンルの家（庭付き）
+// 時間帯（朝・昼・夕方・夜）。H-04 で選んだものを引き継ぎ、盤面の右上で切り替えられる
+const baseSky = new THREE.Color(0x9bcde2)
+const time = createTimeOfDay({ scene, renderer, sun, hemi, house: houseModel.house, interiorPosition: [0, 1.2, 0], lantern: houseModel.gardenLantern, grids: [outsideTileGrid] })
+mountTimeControl(stage, time)
 const house = houseModel.house
 const room = houseModel.room
 houseModel.furniture.visible = false
+const designSeason = applyDesign(houseModel) // H-04 で選んだ壁・床・庭をそのまま使う
+baseSky.setHex(designSeason.sky)
 scene.add(house)
 house.traverse((object) => {
   if (!(object instanceof THREE.Mesh)) return
@@ -725,11 +750,13 @@ function animate(now: number) {
   camera.quaternion.slerpQuaternions(arrivalQuaternion, overheadQuaternion, eased)
   if (progress >= 1 && !cameraReady) {
     cameraReady = true
-    cameraLabel.textContent = 'CAMERA / OVERHEAD'
+    cameraLabel.textContent = '真上から'
     stageStatus.textContent = '真上から家具を配置'
     statusElement.textContent = '家具を選び、真上から8 × 8マスに配置'
     handStatus.textContent = '指が触れている間つかみ、離すと設置'
   }
+  time.update()
+  ;(scene.background as THREE.Color).copy(time.sky(baseSky))
   renderer.render(scene, camera)
 }
 
@@ -738,3 +765,5 @@ camera.quaternion.copy(arrivalQuaternion)
 requestAnimationFrame(animate)
 renderCatalog()
 renderPoints()
+// 遷移図：30 秒操作がなければ H-01 へ（メニューを開いているときも同じ）
+startIdleReturn(createIdleNotice())

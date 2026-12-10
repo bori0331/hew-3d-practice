@@ -1,0 +1,71 @@
+/* H-02 → H-03 → H-04 を 1 画面でつなぐ「映像」レイヤー */
+body.is-flow, body.is-flow #app { background: var(--paper); }
+
+.flow-shell { position: fixed; inset: 0; overflow: hidden; background: var(--paper); }
+.flow-scene { position: absolute; inset: 0; }
+
+/* 各場面の入れ物。新しい場面はふわっと、古い場面はすっと暗くなる */
+.flow-layer {
+  position: absolute; inset: 0;
+  transition: opacity .9s cubic-bezier(.22,.61,.36,1), transform 1.4s cubic-bezier(.22,.61,.36,1), filter .9s ease;
+}
+.flow-layer > main { width: 100%; height: 100%; }
+.flow-layer.is-entering { opacity: 0; transform: scale(1.035); filter: blur(6px); }
+.flow-layer.is-leaving { opacity: 0; transition-duration: .38s; }
+
+/* 直前の映像の止め絵（ゆっくり寄りながら、ぼけて消える） */
+.flow-freeze {
+  position: fixed; z-index: 5; pointer-events: none;
+  background: center / cover no-repeat; opacity: 0; visibility: hidden;
+}
+.flow-freeze.is-visible { opacity: 1; visibility: visible; }
+.flow-freeze.is-leaving {
+  opacity: 0; transform: scale(1.12); filter: blur(14px) brightness(1.15);
+  transition: opacity 1.1s ease, transform 1.4s cubic-bezier(.16,.8,.3,1), filter 1.1s ease;
+}
+
+/* 映画の黒帯 */
+.flow-bars { position: fixed; inset: 0; z-index: 6; pointer-events: none; }
+.flow-bars > i {
+  position: absolute; left: 0; right: 0; height: 8vh; background: var(--ink);
+  transition: transform .55s cubic-bezier(.65,0,.35,1);
+}
+.flow-bars > i:first-child { top: 0; transform: translateY(-100%); }
+.flow-bars > i:last-child { bottom: 0; transform: translateY(100%); }
+.flow-bars.is-on > i { transform: translateY(0); }
+
+/* チャプター表示（場面が切り替わるときだけ出る） */
+.flow-card {
+  position: fixed; z-index: 7; left: 50%; top: 50%; pointer-events: none;
+  display: grid; justify-items: center; gap: 10px;
+  transform: translate(-50%, -50%); opacity: 0;
+  color: #fff; text-shadow: 0 1px 18px rgba(0,0,0,.35);
+  font-family: var(--font-sans);
+}
+.flow-card-no { font: 500 clamp(40px, 6vw, 80px)/1 var(--font-serif); letter-spacing: .08em; }
+.flow-card-line { width: 0; height: 1px; background: currentColor; opacity: .7; }
+.flow-card-title { font: 600 clamp(18px, 2vw, 26px) var(--font-serif); letter-spacing: .28em; }
+.flow-card-en { display: none; }
+.flow-card.is-visible { animation: flow-card 1.9s cubic-bezier(.22,.61,.36,1) both; }
+.flow-card.is-visible .flow-card-line { animation: flow-line 1.9s cubic-bezier(.22,.61,.36,1) both; }
+@keyframes flow-card {
+  0% { opacity: 0; transform: translate(-50%, -44%); letter-spacing: .02em; }
+  22%, 62% { opacity: 1; transform: translate(-50%, -50%); }
+  100% { opacity: 0; transform: translate(-50%, -54%); }
+}
+@keyframes flow-line { 0% { width: 0; } 30%, 70% { width: min(240px, 40vw); } 100% { width: 0; } }
+
+/* 画面いちばん上の細い進行バー（動画の再生バーのように、場面ごとに区切る） */
+.flow-rail {
+  position: fixed; z-index: 8; left: 0; right: 0; top: 0; height: 3px;
+  display: flex; gap: 4px; padding: 0 4px; pointer-events: none;
+}
+.flow-step { position: relative; flex: 1; background: var(--line); overflow: hidden; }
+.flow-step::after { content: ''; position: absolute; inset: 0; transform: scaleX(0); transform-origin: left; background: var(--accent); transition: transform 1s ease; }
+.flow-step.is-current::after { transform: scaleX(var(--flow-progress, .08)); transition-duration: .25s; }
+.flow-step.is-done::after { transform: scaleX(1); }
+
+@media (prefers-reduced-motion: reduce) {
+  .flow-layer, .flow-freeze.is-leaving, .flow-bars > i { transition-duration: .01s; }
+  .flow-card.is-visible, .flow-card.is-visible .flow-card-line { animation-duration: .01s; }
+}

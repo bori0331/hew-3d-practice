@@ -11,6 +11,8 @@ import { categoryLabel, clearSelection, escapeHtml, formatYen, loadPlacedItems, 
 import { goToScreen } from './navigation'
 import { startIdleReturn } from './idleReturn'
 import { checkReturnFromStripe, submitPurchase, type PurchaseResult } from './purchaseApi'
+import { saveOrder } from './design'
+import { sfx } from './sound'
 
 // ---------------------------------------------------------------
 // 1. データ：H-06 で選んだ品（配置した品の中から、選ばれた id だけ）
@@ -42,7 +44,7 @@ app.innerHTML = `
 
     <section class="shop-panel shop-panel--confirm" aria-label="購入内容の確認">
       <div class="confirm-list-box">
-        <p class="box-title">PURCHASE LIST ｜ 購入する商品</p>
+        <p class="box-title">購入する商品</p>
         <ul class="confirm-list" id="confirm-list"></ul>
       </div>
 
@@ -63,13 +65,13 @@ app.innerHTML = `
         <span class="complete-icon" aria-hidden="true">✓</span>
         <h2>購入が完了しました</h2>
         <p id="complete-detail"></p>
-        <button class="action-button is-primary" id="home-button" type="button">最初の画面へ</button>
+        <button class="action-button is-primary" id="home-button" type="button">完成した家を見る</button>
       </div>
     </section>
 
     <nav class="shop-nav" aria-label="画面移動">
-      <button class="nav-arrow nav-prev" id="prev-button" type="button"><span>PREV</span></button>
-      <button class="nav-arrow nav-next" id="next-button" type="button" disabled><span>NEXT</span></button>
+      <button class="nav-arrow nav-prev" id="prev-button" type="button"><span>戻る</span></button>
+      <button class="nav-arrow nav-next" id="next-button" type="button" disabled><span>次へ</span></button>
     </nav>
     <p class="idle-notice" id="idle-notice" hidden></p>
     <p class="screen-message" id="screen-message" aria-live="polite"></p>
@@ -134,12 +136,17 @@ function showResult(result: PurchaseResult) {
   }
   if (result.ok) {
     state = 'done'
+    // H-08（完成・スナップショット）で見せるために、注文の中身を覚えておく
+    saveOrder({ orderId: result.orderId, total: result.total, sessionId: result.sessionId, items: chosen.map(({ item, count }) => ({ name: item.name, count, price: item.price })) })
     clearSelection() // 購入が済んだので、選択はリセット
+    sfx.confirm()
     completeDetail.innerHTML = `ご購入ありがとうございました。<br />注文番号：<strong>${escapeHtml(result.orderId)}</strong> ／ 合計 ${formatYen(result.total)}`
     completeOverlay.hidden = false
     confirmButton.disabled = true
     nextButton.disabled = false
     homeButton.focus()
+    // 遷移図：「確定」で購入 → H-08。完了の表示を少し見せてから、自動で進む
+    window.setTimeout(() => goToScreen('H08'), 2600)
   } else {
     // 失敗したら、もう一度「確定」を押せる状態に戻す
     state = 'confirm'
@@ -165,9 +172,9 @@ const onBack = () => {
   goToScreen('H06')
 }
 
-/** 完了後：最初の画面（H-01）へ */
+/** 完了後：完成・スナップショット（H-08）へ */
 const onHome = () => {
-  goToScreen('H01')
+  goToScreen('H08')
 }
 
 confirmButton.addEventListener('click', onConfirm)

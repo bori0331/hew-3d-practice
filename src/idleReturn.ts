@@ -6,6 +6,17 @@
 //   戻り値の関数を呼ぶと、タイマーを止めます。
 // =====================================================================
 import { goToScreen } from './navigation'
+import { clearExperience } from './design'
+
+/** 案内を出す場所がない画面のために、画面下の中央に案内の行を作る */
+export function createIdleNotice(): HTMLElement {
+  const notice = document.createElement('p')
+  notice.className = 'hh-idle-notice'
+  notice.hidden = true
+  notice.setAttribute('aria-live', 'polite')
+  document.body.appendChild(notice)
+  return notice
+}
 
 export function startIdleReturn(notice: HTMLElement, seconds = 30, noticeFromSeconds = 10): () => void {
   let lastActiveTime = Date.now()
@@ -21,6 +32,7 @@ export function startIdleReturn(notice: HTMLElement, seconds = 30, noticeFromSec
     const remaining = Math.ceil(seconds - (Date.now() - lastActiveTime) / 1000)
     if (remaining <= 0) {
       stop()
+      clearExperience() // 次の人のために、途中まで選んだものを消す
       goToScreen('H01')
       return
     }

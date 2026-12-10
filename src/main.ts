@@ -1,26 +1,40 @@
+import './theme.css'
 import './style.css'
 import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { createHouseModel } from './houseModel'
+import { getTheme, initTheme, mountThemeToggle, onThemeChange, sceneBackground, sceneGround } from './theme'
+import { initSound, setAmbience } from './sound'
+import { selectedStyle } from './genre'
+
+// 明るい / 黒いテーマ：保存されている方で始めて、右上に切り替えボタンを置く（全画面共通）
+initTheme()
+mountThemeToggle()
+// 音（環境音と操作音）：右上の「音」ボタンでオン／オフ
+initSound()
 
 const requestedScreen = new URLSearchParams(window.location.search).get('screen')
-if (requestedScreen === 'H02') {
-  await import('./h02')
-} else if (requestedScreen === 'H03') {
-  await import('./h03')
-} else if (requestedScreen === 'H04') {
-  await import('./h04')
+if (requestedScreen === 'H02' || requestedScreen === 'H03' || requestedScreen === 'H04') {
+  // H-02 → H-03 → H-04 は、ページを読み込み直さずに 1 つの画面で映像のようにつなげて見せる（flow.ts）
+  await (await import('./flow')).startFlow(requestedScreen)
 } else if (requestedScreen === 'H05') {
+  setAmbience(selectedStyle()) // 選んだジャンルの環境音
   await import('./h05')
 } else if (requestedScreen === 'H06') {
+  setAmbience(selectedStyle())
   // 画面を描く前に、DB から商品カタログを読み込む（失敗しても退避データで動く）
   await (await import('./shopData')).ensureCatalog()
   await import('./h06')
 } else if (requestedScreen === 'H07') {
+  setAmbience(selectedStyle())
   await (await import('./shopData')).ensureCatalog()
   await import('./h07')
+} else if (requestedScreen === 'H08') {
+  // 完成・スナップショット（H-07 で「確定」したあと）
+  await import('./h08')
 } else {
 
+setAmbience('idle') // 待機中は、ごく静かな空気の音だけ
 const app = document.querySelector<HTMLDivElement>('#app')!
 app.innerHTML = `
   <main class="waiting-screen">
@@ -33,14 +47,17 @@ app.innerHTML = `
       <div class="model-frame"><div id="model-view" aria-label="カメラが周囲を回る家モデル"></div></div>
       <div class="entry-actions">
         <button class="detect-button" id="detect-button" type="button"><span class="step-number">01</span><span class="button-label">手を検出</span><span class="button-note" id="detect-status">タップして検出を開始</span></button>
-        <button class="next-button" id="next-button" type="button">NEXT <span>→</span></button>
+        <button class="next-button" id="next-button" type="button">はじめる</button>
       </div>
     </section>
   </main>
 `
 
 const scene = new THREE.Scene()
-scene.background = new THREE.Color(0x9fd7f4)
+// 背景は画面の紙色にそろえ、遠くの地面は霧でなじませる（全画面で同じ空気感にする）
+const backgroundColor = sceneBackground()
+scene.background = backgroundColor
+scene.fog = new THREE.Fog(backgroundColor, 22, 46)
 const view = document.querySelector<HTMLDivElement>('#model-view')!
 const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 100)
 camera.position.set(9.4, 6.8, 13.2)
@@ -91,7 +108,7 @@ scene.add(sunDisc)
 
 const ground = new THREE.Mesh(
   new THREE.PlaneGeometry(2000, 2000),
-  new THREE.MeshStandardMaterial({ color: 0xeaf4f8, roughness: 1 })
+  new THREE.MeshStandardMaterial({ color: sceneGround(), roughness: 1 })
 )
 ground.rotation.x = -Math.PI / 2
 ground.position.y = -0.025
@@ -109,6 +126,17 @@ for (const material of Array.isArray(grid.material) ? grid.material : [grid.mate
   material.depthWrite = false
 }
 scene.add(grid)
+
+// テーマを切り替えたら、背景・地面・目盛り線の濃さも合わせる
+const gridMaterials = Array.isArray(grid.material) ? grid.material : [grid.material]
+function applySceneTheme() {
+  backgroundColor.copy(sceneBackground())
+  scene.fog?.color.copy(backgroundColor)
+  ;(ground.material as THREE.MeshStandardMaterial).color.copy(sceneGround())
+  for (const material of gridMaterials) material.opacity = getTheme() === 'dark' ? 0.12 : 0.72
+}
+applySceneTheme()
+onThemeChange(applySceneTheme)
 
 scene.traverse((object) => {
   if (!(object as THREE.Mesh).isMesh) return

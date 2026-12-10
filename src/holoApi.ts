@@ -10,7 +10,13 @@
 // 固定データに退避します（展示では通信断が必ず起きるため）。
 // =====================================================================
 
-const BASE = ((import.meta.env.VITE_HOLO_API_URL as string | undefined) ?? 'http://localhost:8000').replace(/\/$/, '')
+// VITE_HOLO_API_URL があればそれを使う。
+// 無ければ、開発中（npm run dev）は同じアドレスの /api（vite.config.ts の proxy が 8000 へ中継）、
+// ビルド後は http://localhost:8000 を直接呼ぶ。
+const BASE = (
+  (import.meta.env.VITE_HOLO_API_URL as string | undefined) ||
+  (import.meta.env.DEV ? '' : 'http://localhost:8000')
+).replace(/\/$/, '')
 
 export type ApiItem = {
   item_id: number
@@ -89,5 +95,19 @@ export async function endSession(sessionId: number, operationCount = 0): Promise
     })
   } catch {
     /* 記録できなくても画面は進める */
+  }
+}
+
+/** 完成状態（H-08 の「あなたの家」）を体験の記録に残し、体験を終える。失敗しても画面は進める。 */
+export async function saveSnapshot(sessionId: number, snapshot: string): Promise<boolean> {
+  try {
+    const response = await fetch(`${BASE}/api/sessions/${sessionId}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ snapshot, ended: true }),
+    })
+    return response.ok
+  } catch {
+    return false
   }
 }

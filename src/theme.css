@@ -1,0 +1,160 @@
+/* =====================================================================
+   HOLO HOUSE 共通デザイン（全画面で同じ見た目にするための土台）
+   ・紙のような生成り色の背景 + 墨色の文字 + 落ち着いた深緑のアクセント 1 色
+   ・見出しは明朝、本文はゴシック。英字の小さな飾り文字や光る枠は使わない
+   ・枠線は細い 1px、角丸は控えめ（4〜8px）、影はやわらかく薄く
+   色や文字を変えたいときは、この :root の値だけを変えれば全画面に反映されます。
+   ===================================================================== */
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=Noto+Serif+JP:wght@500;600&display=swap');
+
+:root {
+  /* 色 */
+  --paper: #f3f0ea;        /* 画面の背景 */
+  --paper-deep: #e8e3d9;   /* 少し沈んだ背景（3D の床など） */
+  --surface: #fbfaf7;      /* カード・パネル */
+  --ink: #23272a;          /* 主な文字 */
+  --ink-2: #5b6064;        /* 補足の文字 */
+  --ink-3: #8d9194;        /* さらに控えめな文字 */
+  --line: #d9d3c8;         /* 枠線・区切り線 */
+  --line-strong: #b9b2a5;
+  --accent: #2f5d55;       /* アクセント（深緑）。選択中・進行・主要ボタンに使う */
+  --accent-soft: rgba(47, 93, 85, .08);
+  --accent-line: rgba(47, 93, 85, .45);
+  --alert: #9a4b33;        /* 注意・エラー */
+  --heading: var(--ink);   /* 見出しとロゴの色 */
+  --glass: rgba(251, 250, 247, .92);  /* 3D の上に重ねる半透明のパネル */
+  --primary: var(--ink);   /* 主なボタン（次へ・決定）の地の色 */
+  --primary-hover: #000;
+  --on-primary: var(--paper);
+  --backdrop: rgba(35, 39, 42, .32);
+  --scene-bg: #f3f0ea;     /* 3D の背景色（JS から読む） */
+  --scene-ground: #e9e4da; /* 3D の地面の色（JS から読む） */
+
+  /* 文字 */
+  --font-sans: 'Noto Sans JP', system-ui, sans-serif;
+  --font-serif: 'Noto Serif JP', 'Yu Mincho', serif;
+
+  /* 形 */
+  --radius: 6px;
+  --radius-lg: 10px;
+  --shadow: 0 1px 2px rgba(35, 39, 42, .06), 0 8px 24px rgba(35, 39, 42, .06);
+  --side: clamp(20px, 4vw, 64px);
+  --top: clamp(18px, 3vh, 32px);
+
+  color-scheme: light;
+  font-family: var(--font-sans);
+  color: var(--ink);
+  background: var(--paper);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ---- 黒いテーマ（元のデザインの暗いチャコール + ティール）。右上のボタンで切り替え ---- */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --paper: #313636;
+  --paper-deep: #282c2c;
+  --surface: #3a4040;
+  --ink: #e9efed;
+  --ink-2: #b6c0bd;
+  --ink-3: #87938f;
+  --line: rgba(255, 255, 255, .12);
+  --line-strong: rgba(255, 255, 255, .28);
+  --accent: #27b8ad;
+  --accent-soft: rgba(39, 184, 173, .12);
+  --accent-line: rgba(39, 184, 173, .5);
+  --alert: #f09a7e;
+  --heading: #27b8ad;
+  --glass: rgba(44, 50, 50, .9);
+  --primary: #27b8ad;
+  --primary-hover: #3cc9be;
+  --on-primary: #10201e;
+  --backdrop: rgba(10, 14, 14, .6);
+  --scene-bg: #313636;
+  --scene-ground: #3a4040;
+  --shadow: 0 1px 2px rgba(0, 0, 0, .25), 0 10px 30px rgba(0, 0, 0, .28);
+}
+
+* { box-sizing: border-box; }
+html, body, #app { width: 100%; height: 100%; min-width: 320px; margin: 0; overflow: hidden; background: var(--paper); color: var(--ink); }
+button { font: inherit; color: inherit; cursor: pointer; }
+button:disabled { cursor: default; }
+[hidden] { display: none !important; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+/* ---- 全画面で共通のロゴ（左上）。各画面の CSS ではロゴの見た目を指定しない ---- */
+.brand-frame, .genre-logo, .room-logo, .h04-logo, .h05-logo, .shop-logo {
+  color: var(--heading); text-decoration: none; white-space: nowrap;
+  font: 600 clamp(14px, 1.25vw, 17px) var(--font-serif); letter-spacing: .32em;
+}
+
+/* ---- テーマ切り替えボタン（全画面の右上に固定） ---- */
+.hh-theme-toggle {
+  position: fixed; z-index: 50; top: calc(var(--top) - 6px); right: var(--side);
+  display: inline-flex; align-items: center; gap: 8px; height: 30px; padding: 0 12px 0 8px;
+  border: 1px solid var(--line-strong); border-radius: 99px; background: var(--glass); color: var(--ink-2);
+  font: 500 12px var(--font-sans); letter-spacing: .08em; transition: border-color .2s, color .2s;
+}
+.hh-theme-toggle:hover { border-color: var(--ink); color: var(--ink); }
+.hh-theme-toggle i { width: 14px; height: 14px; border-radius: 50%; border: 1px solid currentColor; background: linear-gradient(90deg, currentColor 50%, transparent 50%); }
+@media (max-width: 540px) { .hh-theme-toggle span { display: none; } .hh-theme-toggle { padding: 0 8px; } }
+
+/* ---- 画面番号の英字ラベル（H-02 / GENRE SELECT など）は出さない ---- */
+.screen-code, .room-code, .h04-code { display: none; }
+
+/* ---- 共通のボタン ---- */
+.hh-button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+  min-height: 44px; padding: 0 22px; border: 1px solid var(--line-strong); border-radius: var(--radius);
+  background: var(--surface); color: var(--ink);
+  font: 500 14px var(--font-sans); letter-spacing: .08em;
+  transition: background .2s, border-color .2s, color .2s, opacity .2s;
+}
+.hh-button:hover:not(:disabled) { border-color: var(--ink); }
+.hh-button:disabled { opacity: .4; }
+.hh-button.is-primary { border-color: var(--primary); background: var(--primary); color: var(--on-primary); }
+.hh-button.is-primary:hover:not(:disabled) { background: var(--primary-hover); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: .01s !important; animation-duration: .01s !important; }
+}
+
+/* ---- 時間帯の切り替え（H-04 / H-05 の 3D 表示の右上） ---- */
+.hh-time {
+  position: absolute; z-index: 3; top: 16px; right: 16px;
+  display: inline-flex; padding: 3px; gap: 2px; border: 1px solid var(--line); border-radius: 99px;
+  background: var(--glass); box-shadow: var(--shadow);
+}
+.hh-time button {
+  min-width: 44px; height: 28px; padding: 0 10px; border: 0; border-radius: 99px; background: none;
+  color: var(--ink-2); font: 500 12px var(--font-sans); letter-spacing: .08em; transition: background .2s, color .2s;
+}
+.hh-time button:hover { color: var(--ink); }
+.hh-time button[aria-pressed="true"] { background: var(--primary); color: var(--on-primary); }
+
+/* ---- 音のオン／オフ（右上、テーマ切り替えの左） ---- */
+.hh-sound-toggle {
+  position: fixed; z-index: 50; top: calc(var(--top) - 6px); right: calc(var(--side) + 132px);
+  display: inline-flex; align-items: center; gap: 8px; height: 30px; padding: 0 12px 0 10px;
+  border: 1px solid var(--line-strong); border-radius: 99px; background: var(--glass); color: var(--ink-2);
+  font: 500 12px var(--font-sans); letter-spacing: .08em; transition: border-color .2s, color .2s;
+}
+.hh-sound-toggle:hover { border-color: var(--ink); color: var(--ink); }
+/* 音の波を表す 3 本の線。音なしのときは低く止まる */
+.hh-sound-toggle i { display: inline-flex; align-items: flex-end; gap: 2px; width: 12px; height: 12px; }
+.hh-sound-toggle i::before, .hh-sound-toggle i::after { content: ''; width: 2px; height: 3px; background: currentColor; border-radius: 1px; }
+.hh-sound-toggle i { background: linear-gradient(currentColor, currentColor) center bottom / 2px 3px no-repeat; }
+.hh-sound-toggle i.is-on::before { animation: hh-sound 1.1s ease-in-out infinite; }
+.hh-sound-toggle i.is-on::after { animation: hh-sound 1.1s ease-in-out .35s infinite; }
+.hh-sound-toggle i.is-on { background-size: 2px 9px; }
+@keyframes hh-sound { 0%, 100% { height: 4px; } 50% { height: 11px; } }
+@media (max-width: 540px) { .hh-sound-toggle span { display: none; } .hh-sound-toggle { right: calc(var(--side) + 44px); padding: 0 8px; } }
+
+/* ---- 「あと ○ 秒で最初の画面に戻ります」の案内（画面下の中央） ---- */
+.hh-idle-notice {
+  position: fixed; z-index: 60; left: 50%; bottom: clamp(84px, 12vh, 110px); transform: translateX(-50%);
+  margin: 0; padding: 8px 16px; border: 1px solid var(--line); border-radius: 99px; background: var(--glass); box-shadow: var(--shadow);
+  color: var(--alert); font: 500 13px var(--font-sans); letter-spacing: .04em; white-space: nowrap;
+}
+

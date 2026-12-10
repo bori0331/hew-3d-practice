@@ -1,0 +1,65 @@
+@import url('https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700&family=Shippori+Mincho:wght@500;600;700&display=swap');
+/* H-08：完成・スナップショット。共通の色・文字は theme.css */
+.h08-screen { position: relative; width: 100%; height: 100vh; height: 100svh; min-height: 560px; overflow: hidden; background: var(--paper); }
+.h08-stage, .h08-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.h08-header { position: absolute; z-index: 3; top: var(--top); left: var(--side); }
+
+/* 最初に「完成」の文字が浮かんで消える */
+.h08-intro { position: absolute; z-index: 6; inset: 0; display: grid; place-items: center; background: var(--paper); pointer-events: none; animation: h08-intro 2.2s cubic-bezier(.22,.61,.36,1) forwards; }
+.h08-intro span { color: var(--heading); font: 600 clamp(48px, 7vw, 96px) var(--font-serif); letter-spacing: .5em; text-indent: .5em; animation: h08-intro-text 2.2s cubic-bezier(.22,.61,.36,1) forwards; }
+@keyframes h08-intro { 0%, 45% { opacity: 1; } 100% { opacity: 0; visibility: hidden; } }
+@keyframes h08-intro-text { 0% { opacity: 0; letter-spacing: .2em; } 30%, 55% { opacity: 1; } 100% { opacity: 0; letter-spacing: .7em; } }
+
+/* 左の「あなたの家」カード */
+.h08-card {
+  position: absolute; z-index: 3; left: var(--side); top: 50%; transform: translateY(-50%);
+  width: min(380px, 34vw); padding: 26px 28px 22px;
+  border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--glass); box-shadow: var(--shadow);
+  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+  animation: h08-rise .9s 1.8s cubic-bezier(.22,.61,.36,1) both;
+}
+@keyframes h08-rise { from { opacity: 0; transform: translateY(calc(-50% + 18px)); } to { opacity: 1; transform: translateY(-50%); } }
+.h08-eyebrow { margin: 0; color: var(--ink-3); font: 400 12px var(--font-sans); letter-spacing: .14em; }
+.h08-title { margin: 8px 0 18px; color: var(--heading); font: 600 clamp(26px, 2.6vw, 36px) var(--font-serif); letter-spacing: .12em; }
+.h08-specs { display: grid; margin: 0; border-top: 1px solid var(--line); }
+.h08-specs div { display: grid; grid-template-columns: 76px 1fr; padding: 9px 0; border-bottom: 1px solid var(--line); }
+.h08-specs dt { color: var(--ink-3); font: 400 12px var(--font-sans); letter-spacing: .1em; }
+.h08-specs dd { margin: 0; color: var(--ink); font: 500 14px var(--font-sans); }
+.h08-section { margin-top: 14px; }
+.h08-label { margin: 0 0 4px; color: var(--ink-3); font: 400 12px var(--font-sans); letter-spacing: .1em; }
+.h08-furniture { margin: 0; color: var(--ink); font: 400 13px/1.9 var(--font-sans); }
+.h08-order p:last-child { display: flex; justify-content: space-between; align-items: baseline; margin: 0; color: var(--ink-2); font: 400 13px var(--font-sans); }
+.h08-order strong { color: var(--ink); font: 600 20px var(--font-serif); }
+
+/* ジャンルごとの見出しの書体（H-02 と同じ） */
+[data-genre="natural"] .h08-title { font-family: 'Zen Maru Gothic', var(--font-sans); font-weight: 700; }
+[data-genre="japanese"] .h08-title { font-family: 'Shippori Mincho', var(--font-serif); }
+[data-genre="modern"] .h08-title { font-family: var(--font-sans); font-weight: 700; letter-spacing: .02em; }
+
+/* 右下：上から見た間取りの写真（ポラロイド風） */
+.h08-photo {
+  position: absolute; z-index: 3; right: calc(var(--side) + 6px); bottom: clamp(110px, 16vh, 150px);
+  width: min(300px, 26vw); margin: 0; padding: 10px 10px 12px; background: #fbfaf7; box-shadow: 0 10px 30px rgba(35, 39, 42, .22);
+  transform: rotate(3deg); animation: h08-photo 1s 2.4s cubic-bezier(.22,.61,.36,1) both;
+}
+.h08-photo img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
+.h08-photo figcaption { margin-top: 8px; color: #5b6064; font: 400 12px var(--font-sans); letter-spacing: .08em; text-align: center; }
+@keyframes h08-photo { from { opacity: 0; transform: rotate(9deg) translateY(30px); } to { opacity: 1; transform: rotate(3deg); } }
+
+/* 下：保存の状態・戻るまでの残り時間・もう一度 */
+.h08-footer {
+  position: absolute; z-index: 4; left: var(--side); right: var(--side); bottom: clamp(20px, 3.6vh, 36px);
+  display: flex; align-items: center; justify-content: flex-end; gap: 22px;
+}
+.h08-status { margin: 0 auto 0 0; padding: 7px 14px; border-radius: 99px; background: var(--glass); color: var(--ink-2); font: 400 12px var(--font-sans); letter-spacing: .06em; }
+.h08-status.is-saved { color: var(--accent); }
+.h08-return { display: flex; align-items: center; gap: 10px; padding: 7px 14px; border-radius: 99px; background: var(--glass); color: var(--ink-2); font: 400 12px var(--font-sans); }
+.h08-countdown { position: relative; width: 80px; height: 2px; background: var(--line); overflow: hidden; }
+.h08-countdown i { position: absolute; inset: 0; transform: scaleX(0); transform-origin: left; background: var(--accent); }
+
+@media (max-width: 900px) {
+  .h08-card { top: auto; bottom: 96px; transform: none; width: auto; right: var(--side); animation-name: h08-rise-mobile; }
+  @keyframes h08-rise-mobile { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+  .h08-photo { display: none; }
+  .h08-return { display: none; }
+}
