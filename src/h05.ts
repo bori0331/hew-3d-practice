@@ -11,7 +11,7 @@ import { CATALOG, PLACED_KEY, ensureCatalog } from './shopData'
 type FurnitureType = {
   id: string; name: string; note: string; width: number; depth: number; cost: number; stock: number; color: number; glyph: string
 }
-type PlacedFurniture = { id: number; type: FurnitureType; col: number; row: number; rotation: 0 | 1; object: THREE.Group; placed: boolean }
+type PlacedFurniture = { id: number; type: FurnitureType; col: number; row: number; rotation: 0 | 1 | 2 | 3; object: THREE.Group; placed: boolean }
 type HandLandmarker = {
   detectForVideo: (video: HTMLVideoElement, timestamp: number) => { landmarks: Array<Array<{ x: number; y: number }>> }
   close: () => void
@@ -116,7 +116,7 @@ app.innerHTML = `
         <section class="h05-points-card"><div><p class="h05-eyebrow">残りポイント</p><strong id="h05-points">16</strong><span> / 16 pt</span></div><div class="h05-points-meter"><i id="h05-meter"></i></div></section>
         <section class="h05-inventory"><div class="h05-section-title"><div><h2>置くものを選ぶ</h2></div><span id="h05-count">0 / 8</span></div><div class="h05-catalog" id="h05-catalog"></div></section>
         <section class="h05-hand-card"><div class="h05-hand-copy"><span class="h05-camera-mark">◎</span><div><strong>手でつかむ</strong><p id="h05-hand-status">指が触れている間だけつかみます</p></div></div><button class="h05-camera-button" id="h05-camera-button" type="button">カメラを起動</button><div class="h05-sensitivity"><label for="h05-sensitivity">操作感度 <output id="h05-sensitivity-value">70%</output></label><input id="h05-sensitivity" type="range" min="50" max="100" step="5" value="70"></div><video id="h05-video" playsinline muted></video></section>
-        <div class="h05-tool-hint"><span>操作</span><p>家具を選ぶ → つかんで移動 → 離して設置。Rキーまたはボタンで90°回転、ダブルクリックで戻せます。</p><button class="h05-rotate-button" id="h05-rotate" type="button">↻　選択中の家具を90°回転</button></div>
+        <div class="h05-tool-hint"><span>操作</span><p>家具を選ぶ → つかんで移動 → 離して設置。Rキーまたはボタンで90°ずつ回転し、360°まで向きを変えられます。</p><button class="h05-rotate-button" id="h05-rotate" type="button">↻　選択中の家具を90°ずつ回転</button></div>
         <button class="h05-next-button" id="h05-next" type="button"><span>配置を完了</span><span>次へ　→</span></button>
       </aside>
     </section>
@@ -155,10 +155,10 @@ const pointLimit = 16
 let remainingPoints = pointLimit
 let nextPieceId = 1
 let selectedType: FurnitureType | null = null
-let selectedRotation: 0 | 1 = 0
+let selectedRotation: 0 | 1 | 2 | 3 = 0
 const stockLeft = new Map(catalog.map((item) => [item.id, item.stock]))
 const pieces: PlacedFurniture[] = []
-let drag: { piece: PlacedFurniture; isNew: boolean; startCol: number; startRow: number; startRotation: 0 | 1 } | null = null
+let drag: { piece: PlacedFurniture; isNew: boolean; startCol: number; startRow: number; startRotation: 0 | 1 | 2 | 3 } | null = null
 let lastDragClient = { x: 0, y: 0 }
 let cameraStream: MediaStream | null = null
 let handLandmarker: HandLandmarker | null = null
@@ -365,7 +365,7 @@ function buildFurniture(type: FurnitureType) {
 }
 
 function pieceSize(piece: Pick<PlacedFurniture, 'type' | 'rotation'>) {
-  return piece.rotation === 0
+  return piece.rotation % 2 === 0
     ? { width: piece.type.width, depth: piece.type.depth }
     : { width: piece.type.depth, depth: piece.type.width }
 }
@@ -533,7 +533,7 @@ function rotateSelectedFurniture() {
     const previousRotation = piece.rotation
     const previousCol = piece.col
     const previousRow = piece.row
-    piece.rotation = piece.rotation === 0 ? 1 : 0
+    piece.rotation = ((piece.rotation + 1) % 4) as PlacedFurniture['rotation']
     piece.object.rotation.y = -piece.rotation * Math.PI / 2
     const size = pieceSize(piece)
     piece.col = Math.min(piece.col, cells - size.width)
@@ -548,12 +548,13 @@ function rotateSelectedFurniture() {
     }
     setPieceGridPosition(piece)
     showCellCursor(piece, true)
-    statusElement.textContent = `${piece.type.name}を90°回転しました`
+    const angle = piece.rotation === 0 ? 360 : piece.rotation * 90
+    statusElement.textContent = `${piece.type.name}を${angle}°に回転しました`
     return
   }
   if (selectedType) {
-    selectedRotation = selectedRotation === 0 ? 1 : 0
-    statusElement.textContent = `${selectedType.name}の配置向きを${selectedRotation === 0 ? '0°' : '90°'}にしました`
+    selectedRotation = ((selectedRotation + 1) % 4) as PlacedFurniture['rotation']
+    statusElement.textContent = `${selectedType.name}の配置向きを${selectedRotation * 90}°にしました`
     return
   }
   statusElement.textContent = '家具を選ぶか、配置中の家具をつかんでください'
