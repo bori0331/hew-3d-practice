@@ -33,8 +33,9 @@ export type ShopItem = {
  * 商品カタログ。
  *
  * ensureCatalog() が成功すると、DB（GET /api/items）の中身で置き換わります。
- * 下の配列は API に繋がらなかったときの退避データです。展示では通信断が必ず起きるので、
- * 消さずに残してください。
+ * API に繋がらなければ、前回 DB から読み込んだ商品を使います。
+ * 下の配列は、まだ一度も DB から読み込んでいない端末と、Stripe 決済モードで使う退避データです。
+ * 展示では通信断が必ず起きるので、消さずに残してください。
  */
 export let CATALOG: ShopItem[] = [
   { id: 'floor-oak', name: 'オーク調フローリング', price: 24800, category: 'floor', icon: 'floor' },
@@ -56,10 +57,22 @@ const ICON_BY_CATEGORY: Record<string, IconId> = {
 
 let catalogLoaded = false
 
+/** DB から読み込んだ商品を覚えておく場所（localStorage）。ブラウザを閉じても残る */
+const CACHE_KEY = 'holoHouseCatalog'
+
+function loadCache(): ShopItem[] | null {
+  try {
+    return JSON.parse(localStorage.getItem(CACHE_KEY) ?? 'null') as ShopItem[] | null
+  } catch {
+    return null
+  }
+}
+
 /**
  * DB から商品を読み込んで CATALOG を差し替える。
  * 画面を描く前に 1 回だけ呼ぶ（main.ts でやっています）。
- * 失敗しても例外は投げません。退避データのまま動きます。
+ * 失敗しても例外は投げません。前回読み込んだ商品か、それも無ければ退避データで動きます。
+ * fromApi は、API から読めたかどうか（読めたけれど商品が 0 件のときも true）。
  */
 export async function ensureCatalog(): Promise<{ fromApi: boolean }> {
   if (catalogLoaded) return { fromApi: true }
@@ -70,9 +83,15 @@ export async function ensureCatalog(): Promise<{ fromApi: boolean }> {
     console.log('[holo] Stripe 決済モードなので、商品は退避データを使います')
     return { fromApi: false }
   }
+  // 前回読み込んだ商品があれば、先に入れておく。API から読めなければ、このまま動く
+  const cache = loadCache()
+  if (cache) CATALOG = cache
   try {
     const [items, categories] = await Promise.all([fetchItems(), fetchCategories()])
-    if (items.length === 0) return { fromApi: false }
+    if (items.length === 0) {
+      console.warn('[holo] DB に商品が 1 件も登録されていません')
+      return { fromApi: true } // API は動いているので、合う商品が無ければ H-05 で止めて登録を促す
+    }
 
     const catName = new Map(categories.map((c) => [c.category_id, c.name]))
     CATALOG = items.map((it) => ({
@@ -86,10 +105,15 @@ export async function ensureCatalog(): Promise<{ fromApi: boolean }> {
         : ICON_BY_CATEGORY[catName.get(it.category_id ?? -1) ?? ''] ?? 'chest',
     }))
     catalogLoaded = true
+    try {
+      localStorage.setItem(CACHE_KEY, JSON.stringify(CATALOG))
+    } catch {
+      /* 保存できなくても、今の画面は動く */
+    }
     console.log(`[holo] 商品 ${CATALOG.length} 件を DB から読み込みました`)
     return { fromApi: true }
   } catch (err) {
-    console.warn('[holo] API に繋がりません。退避データで続行します', err)
+    console.warn(`[holo] API から商品を読めません。${cache ? '前回読み込んだ商品' : '退避データ'}で続行します`, err)
     return { fromApi: false }
   }
 }
@@ -106,7 +130,7 @@ const SELECTION_KEY = 'holoHouseSelection'
 export type PlacedEntry = { item: ShopItem; count: number }
 
 /** デモ用：H-05 がまだ配置データを保存していないときに表示するサンプル。
- *  API から取れた場合は、その先頭6件を使うので本物の商品が並びます。 */
+ *  DB の商品が CATALOG に入っていれば、その先頭6件を使うので本物の商品が並びます。 */
 function sampleRows(): { id: string; count: number }[] {
   // 家具だけに偏らないよう、3カテゴリから拾う
   const pick = (c: CategoryId, n: number) => CATALOG.filter((i) => i.category === c).slice(0, n)
