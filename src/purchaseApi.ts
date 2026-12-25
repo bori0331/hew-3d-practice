@@ -10,10 +10,13 @@
 //      決済ページへ飛ぶため、インターネットと Cloudflare Worker が必要です。
 //      この経路では DB に記録されません。展示では使わない想定です。
 //   3. 仮の成功（API にも繋がらないとき）
-//      0.9 秒待って成功を返すだけ。体験を止めないための退避です。
+//      0.9 秒待って成功を返します。体験を止めないための退避です。
+//      DB の商品なら、端末にためておき、つながったら 1 の API へ送ります（purchaseQueue.ts）。
 // =====================================================================
 
-import { createPurchase, createSession } from './holoApi'
+import { MathUtils } from 'three'
+import { checkApi, createPurchase, createSession } from './holoApi'
+import { queuePurchase, type PendingPurchase } from './purchaseQueue'
 
 export type OrderLine = { id: string; name: string; price: number; count: number }
 export type PurchaseResult =
@@ -26,19 +29,21 @@ const API_URL = (import.meta.env.VITE_STRIPE_API_URL as string | undefined)?.rep
 export async function submitPurchase(lines: OrderLine[]): Promise<PurchaseResult> {
   // ---- 1. HOLO HOUSE の API に記録する（既定の経路） ----
   if (!API_URL) {
+    // count 個ぶん item_id を並べて送る。金額は送らない（サーバが items.price を複製する）
+    const itemIds = lines.flatMap((line) => Array<number>(line.count).fill(Number(line.id)))
+    const itemsFromDb = itemIds.every(Number.isInteger) // 退避データの商品（id が tansu など）は DB に無い
+    // crypto.randomUUID() は localhost か https でしか使えないので、three.js のものを使う
+    const purchase: PendingPurchase = { requestId: MathUtils.generateUUID(), itemIds, confirmedAt: Date.now() }
     try {
+      if (!itemsFromDb) throw new Error('商品IDが本データのものではありません')
+      await checkApi()
       const sessionId = await createSession()
-      // count 個ぶん item_id を並べて送る。金額は送らない（サーバが items.price を複製する）
-      const itemIds: number[] = []
-      for (const line of lines) {
-        const id = Number(line.id)
-        if (!Number.isInteger(id)) throw new Error('商品IDが本データのものではありません')
-        for (let i = 0; i < line.count; i++) itemIds.push(id)
-      }
-      const { total } = await createPurchase(sessionId, itemIds)
+      purchase.sessionId = sessionId
+      const { total } = await createPurchase(sessionId, itemIds, purchase.requestId)
       return { ok: true, orderId: `HH-${String(sessionId).padStart(4, '0')}`, total, sessionId }
     } catch (err) {
       console.warn('[holo] API への記録に失敗しました。仮の購入で続行します', err)
+      if (itemsFromDb) queuePurchase(purchase)
       // 下の「仮の実装」へ落ちる
     }
   }
