@@ -85,6 +85,12 @@ export async function createPurchase(
   return data
 }
 
+/** このセッションの購入が、もう記録されているか。 */
+export async function hasPurchase(sessionId: number): Promise<boolean> {
+  const data = await getJson<{ purchases: unknown[] }>(`/api/purchases?session_id=${sessionId}&limit=1`)
+  return data.purchases.length > 0
+}
+
 /** 体験の終了を記録する。失敗しても体験は止めない。 */
 export async function endSession(sessionId: number, operationCount = 0): Promise<void> {
   try {

@@ -2,10 +2,10 @@
 // Stripe 用の小さなサーバー（Cloudflare Worker）
 //   秘密鍵（sk_test_...）はブラウザに置けないので、ここだけで使います。
 //   POST /checkout        … 購入内容から Stripe Checkout の決済ページを作り、その URL を返す
-//   GET  /status?session_id=… … 決済が済んだか確認して、注文番号と合計を返す
-//   金額はブラウザから送られた値を使わず、CATALOG の価格で計算し直します（改ざん防止）。
+//   GET  /status?session_id=… … 決済が済んだか確認して、注文番号・合計・買った品を返す
+//   金額はブラウザから送られた値を使わず、catalog.ts の価格で計算し直します（改ざん防止）。
 // =====================================================================
-import { CATALOG } from '../src/shopData'
+import { STRIPE_ITEMS } from './catalog'
 
 type Env = {
   STRIPE_SECRET_KEY: string // wrangler secret put STRIPE_SECRET_KEY
@@ -51,17 +51,22 @@ export default {
     try {
       // ---- 決済ページを作る ----
       if (request.method === 'POST' && url.pathname === '/checkout') {
-        const { lines, returnUrl } = (await request.json()) as { lines: { id: string; count: number }[]; returnUrl: string }
+        const { lines, returnUrl } = (await request.json()) as { lines: { id: string; count: number; price?: number }[]; returnUrl: string }
         if (!isAllowed(new URL(returnUrl).origin, env)) return json({ message: '戻り先が不正です' }, env, 400)
 
         const form = new URLSearchParams()
         form.set('mode', 'payment')
         form.set('locale', 'ja')
+        const bought: string[] = []
         let i = 0
         for (const line of lines) {
-          const item = CATALOG.find((c) => c.id === line.id)
+          const item = STRIPE_ITEMS.get(line.id)
           const count = Math.floor(Number(line.count))
           if (!item || !(count >= 1 && count <= 99)) return json({ message: `不明な商品：${line.id}` }, env, 400)
+          // 画面で見た値段と請求額が食い違わないようにする
+          if (line.price !== undefined && line.price !== item.price)
+            return json({ message: `「${item.name}」の値段が決済サーバーと違います。` }, env, 409)
+          bought.push(`${line.id}:${count}`)
           form.set(`line_items[${i}][quantity]`, String(count))
           form.set(`line_items[${i}][price_data][currency]`, 'jpy')
           form.set(`line_items[${i}][price_data][unit_amount]`, String(item.price)) // 円はそのままの数（小数なし）
@@ -69,6 +74,11 @@ export default {
           i++
         }
         if (i === 0) return json({ message: '商品がありません' }, env, 400)
+
+        // 何を買ったかを Stripe 側に覚えておいてもらい、支払い後に /status で返す（DB に記録するため）
+        const itemsText = bought.join(',')
+        if (itemsText.length > 500) return json({ message: '商品の種類が多すぎます' }, env, 400) // Stripe の上限
+        form.set('metadata[items]', itemsText)
 
         const back = new URL(returnUrl)
         back.searchParams.set('screen', 'H07')
@@ -84,7 +94,12 @@ export default {
         const id = url.searchParams.get('session_id') ?? ''
         if (!/^cs_[A-Za-z0-9_]+$/.test(id)) return json({ message: 'session_id が不正です' }, env, 400)
         const session = await stripe(env, `checkout/sessions/${id}`, { method: 'GET' })
-        return json({ paid: session.payment_status === 'paid', orderId: `HH-${id.slice(-6).toUpperCase()}`, total: session.amount_total }, env)
+        const itemsText: string = session.metadata?.items ?? ''
+        const items = itemsText.split(',').filter(Boolean).map((text) => {
+          const [itemId, count] = text.split(':')
+          return { id: itemId, count: Number(count) }
+        })
+        return json({ paid: session.payment_status === 'paid', orderId: `HH-${id.slice(-6).toUpperCase()}`, total: session.amount_total, items }, env)
       }
 
       return json({ message: 'Not found' }, env, 404)

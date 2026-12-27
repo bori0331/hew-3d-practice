@@ -8,12 +8,13 @@
 //      デモの見せ場がここなので、通常はこの経路を使ってください。
 //   2. Stripe のテスト決済（VITE_STRIPE_API_URL を設定したときだけ）
 //      決済ページへ飛ぶため、インターネットと Cloudflare Worker が必要です。
-//      この経路では DB に記録されません。展示では使わない想定です。
+//      支払いを確認できたら、1 と同じ API にも記録します（recordStripePurchase）。
+//      展示では使わない想定です。
 //   3. 仮の成功（API にも繋がらないとき）
 //      0.9 秒待って成功を返すだけ。体験を止めないための退避です。
 // =====================================================================
 
-import { createPurchase, createSession } from './holoApi'
+import { createPurchase, createSession, hasPurchase } from './holoApi'
 
 export type OrderLine = { id: string; name: string; price: number; count: number }
 export type PurchaseResult =
@@ -23,19 +24,22 @@ export type PurchaseResult =
 
 const API_URL = (import.meta.env.VITE_STRIPE_API_URL as string | undefined)?.replace(/\/$/, '')
 
+/** 「商品と個数」を、API に送る item_id の並びにする。退避データの商品（id が tansu など）は DB に無いので例外になる。 */
+function toItemIds(lines: { id: string; count: number }[]): number[] {
+  return lines.flatMap(({ id, count }) => {
+    const itemId = Number(id)
+    if (!Number.isInteger(itemId)) throw new Error('商品IDが本データのものではありません')
+    return Array<number>(count).fill(itemId)
+  })
+}
+
 export async function submitPurchase(lines: OrderLine[]): Promise<PurchaseResult> {
   // ---- 1. HOLO HOUSE の API に記録する（既定の経路） ----
   if (!API_URL) {
     try {
       const sessionId = await createSession()
       // count 個ぶん item_id を並べて送る。金額は送らない（サーバが items.price を複製する）
-      const itemIds: number[] = []
-      for (const line of lines) {
-        const id = Number(line.id)
-        if (!Number.isInteger(id)) throw new Error('商品IDが本データのものではありません')
-        for (let i = 0; i < line.count; i++) itemIds.push(id)
-      }
-      const { total } = await createPurchase(sessionId, itemIds)
+      const { total } = await createPurchase(sessionId, toItemIds(lines))
       return { ok: true, orderId: `HH-${String(sessionId).padStart(4, '0')}`, total, sessionId }
     } catch (err) {
       console.warn('[holo] API への記録に失敗しました。仮の購入で続行します', err)
@@ -50,7 +54,7 @@ export async function submitPurchase(lines: OrderLine[]): Promise<PurchaseResult
       const response = await fetch(`${API_URL}/checkout`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ lines: lines.map(({ id, count }) => ({ id, count })), returnUrl }),
+        body: JSON.stringify({ lines: lines.map(({ id, count, price }) => ({ id, count, price })), returnUrl }),
       })
       const data = await response.json()
       if (!response.ok || !data.url) return { ok: false, message: data.message ?? '送信に失敗しました。' }
@@ -68,6 +72,31 @@ export async function submitPurchase(lines: OrderLine[]): Promise<PurchaseResult
   return { ok: true, orderId, total }
 }
 
+/**
+ * Stripe で支払い済みの購入を DB に記録して、体験の session_id を返す。
+ * 支払いはもう済んでいるので、記録に失敗しても購入は完了として扱う（undefined を返す）。
+ * 戻ってきた画面を読み込み直しても二重に記録しないよう、使った session_id を端末に覚えておく。
+ */
+async function recordStripePurchase(checkoutId: string, items: { id: string; count: number }[]): Promise<number | undefined> {
+  const key = `holoHouseStripe:${checkoutId}`
+  try {
+    const itemIds = toItemIds(items)
+    if (itemIds.length === 0) throw new Error('決済サーバーから買った品が返ってきませんでした')
+    const saved = Number(localStorage.getItem(key))
+    if (saved && (await hasPurchase(saved))) return saved
+    const sessionId = saved || (await createSession())
+    localStorage.setItem(key, String(sessionId))
+    await createPurchase(sessionId, itemIds)
+    return sessionId
+  } catch (err) {
+    console.warn('[holo] Stripe の支払いは完了しましたが、DB に記録できませんでした', err)
+    return undefined
+  }
+}
+
+/** Stripe の支払いを終えて戻ってきたところか */
+export const isStripeReturn = () => Boolean(API_URL && new URLSearchParams(window.location.search).get('session_id'))
+
 /** Stripe から戻ってきたとき：null＝戻りではない / 結果＝完了 or 失敗 */
 export async function checkReturnFromStripe(): Promise<PurchaseResult | null> {
   const params = new URLSearchParams(window.location.search)
@@ -77,7 +106,10 @@ export async function checkReturnFromStripe(): Promise<PurchaseResult | null> {
   try {
     const response = await fetch(`${API_URL}/status?session_id=${encodeURIComponent(sessionId)}`)
     const data = await response.json()
-    if (response.ok && data.paid) return { ok: true, orderId: data.orderId, total: data.total }
+    if (response.ok && data.paid) {
+      const recorded = await recordStripePurchase(sessionId, data.items ?? [])
+      return { ok: true, orderId: data.orderId, total: data.total, sessionId: recorded }
+    }
     return { ok: false, message: data.message ?? '支払いが確認できませんでした。' }
   } catch {
     return { ok: false, message: '支払いの確認に失敗しました。' }

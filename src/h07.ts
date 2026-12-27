@@ -10,7 +10,7 @@ import './shop.css'
 import { categoryLabel, clearSelection, escapeHtml, formatYen, loadPlacedItems, loadSelection, thumbnailHtml } from './shopData'
 import { goToScreen } from './navigation'
 import { startIdleReturn } from './idleReturn'
-import { checkReturnFromStripe, submitPurchase, type PurchaseResult } from './purchaseApi'
+import { checkReturnFromStripe, isStripeReturn, submitPurchase, type PurchaseResult } from './purchaseApi'
 import { saveOrder } from './design'
 import { sfx } from './sound'
 
@@ -160,6 +160,14 @@ function showResult(result: PurchaseResult) {
 }
 
 // Stripe の決済ページから戻ってきたときは、支払い済みか確認して表示
+if (isStripeReturn()) {
+  // 確認が終わるまで「確定」を押せないようにする（二重に支払わないように）
+  state = 'sending'
+  confirmButton.disabled = true
+  backButton.disabled = true
+  prevButton.disabled = true
+  confirmButton.textContent = '支払いを確認中…'
+}
 checkReturnFromStripe().then((result) => {
   if (!result) return
   history.replaceState(null, '', `${window.location.pathname}?screen=H07`) // 再読み込みで二重表示しないように
