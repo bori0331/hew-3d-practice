@@ -178,6 +178,7 @@ async function confirmStripeReturn() {
     if (Date.now() - returnedAt > STRIPE_WAIT_MS) {
       // いつまでも待たせない。確認と記録は裏で続ける（purchaseApi.ts の startStripeRecheck）
       clearExperience()
+      clearSelection() // 選んだ品を残すと、同じ品をもう一度支払えてしまう
       goToScreen('H01')
       return
     }

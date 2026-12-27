@@ -150,9 +150,12 @@ type Unconfirmed = { ok: 'unconfirmed' }
 
 /** Stripe から戻ってきたとき：null＝戻りではない / 結果＝完了・キャンセル・まだ確かめられない */
 export async function checkReturnFromStripe(): Promise<PurchaseResult | Unconfirmed | null> {
-  if (new URLSearchParams(window.location.search).get('canceled')) return { ok: false, message: '決済がキャンセルされました。' }
+  // 確認中の決済があれば、キャンセルの表示より優先する（「確定」を戻すと、もう一度支払えてしまう）
   const checkoutId = currentCheckout()
-  if (!checkoutId) return null
+  if (!checkoutId) {
+    const canceled = API_URL && new URLSearchParams(window.location.search).get('canceled')
+    return canceled ? { ok: false, message: '決済がキャンセルされました。' } : null
+  }
   // session_id 付きで戻るのは、Stripe で支払いを終えたときだけ。
   // だから、ここから先で確認できなくても「失敗」とは言わない（言うと、もう一度支払ってしまう）
   try {
