@@ -1,0 +1,10 @@
+# 秘密の鍵が混ざっていないかを調べる gitleaks の設定。
+# 標準のルール（Stripe の sk_ や rk_、AWS、GitHub など）に、足りないものだけを足している。
+[extend]
+useDefault = true
+
+[[rules]]
+id = "stripe-webhook-secret"
+description = "Stripe の Webhook 署名シークレット"
+regex = '''\bwhsec_[A-Za-z0-9+/=]{24,}'''
+keywords = ["whsec_"]
