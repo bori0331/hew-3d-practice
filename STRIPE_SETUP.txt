@@ -2,9 +2,13 @@ HOLO HOUSE  Stripe 接続のしかた（テスト決済）
 
 [しくみ]
   H-07「確定」→ stripe-server（Cloudflare Worker）が Stripe の決済ページを作る
-  → Stripe の画面でカード入力 → ?screen=H07&session_id=… で戻る → 支払い確認 → 「購入が完了しました」
-  秘密鍵はサーバーだけに置く。金額はサーバー側で CATALOG から計算し直す。
-  VITE_STRIPE_API_URL が空なら、今まで通りの仮の購入で動く。
+  → Stripe の画面でカード入力 → ?screen=H07&session_id=… で戻る → 支払い確認
+  → HOLO HOUSE の API（DB）に購入を記録 → 「購入が完了しました」
+  秘密鍵はサーバーだけに置く。金額はサーバー側で stripe-server/catalog.ts から計算し直す。
+  DB の商品や値段を変えたら catalog.ts も直して、npx wrangler deploy し直す。
+  DB に残すには、API（localhost:8000）も起動しておく。
+  支払い後に API が止まっていたら、端末にためておき、API が戻ったら自動で送る。
+  VITE_STRIPE_API_URL が空なら、Stripe を通さず DB に直接記録する。
 
 [1] Stripe のテスト用秘密鍵を用意
   https://dashboard.stripe.com/test/apikeys の「シークレットキー」（sk_test_...）

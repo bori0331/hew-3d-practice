@@ -65,7 +65,7 @@ export async function fetchCategories(): Promise<ApiCategory[]> {
 
 /**
  * API が動いているか確かめる。動いていなければ例外になる。購入を送る前に呼ぶ。
- * 固まっている API に送ると、こちらが諦めたあとで動き出して記録し、送り直した分と二重になるため。
+ * 固まっている API に送ると、こちらが諦めたあとで動き出して、使わないセッションだけが増えるため。
  */
 export async function checkApi(): Promise<void> {
   await fetchCategories()
@@ -89,8 +89,7 @@ export async function createSession(): Promise<number> {
  * 金額は送らない。サーバが items.price を読み直して unit_price に複製する。
  * （あとから値段を変えても過去の履歴が書き換わらないようにするため）
  *
- * requestId は購入 1 回ごとの番号。同じ番号がもう一度届いても、API が 1 回だけ記録するために使う
- * （API 側の対応はこれから。それまでは、送っても無視される）。
+ * requestId は購入 1 回ごとの番号。同じ番号がもう一度届いても、API が 1 回だけ記録するために使う。
  */
 export async function createPurchase(
   sessionId: number,
@@ -103,12 +102,6 @@ export async function createPurchase(
     body: JSON.stringify({ session_id: sessionId, request_id: requestId, items: itemIds.map((item_id) => ({ item_id })) }),
   })
   return res.json()
-}
-
-/** このセッションの購入が、もう記録されているか。 */
-export async function hasPurchase(sessionId: number): Promise<boolean> {
-  const data = await getJson<{ purchases: unknown[] }>(`/api/purchases?session_id=${sessionId}&limit=1`)
-  return data.purchases.length > 0
 }
 
 /** 体験の終了を記録する。失敗しても体験は止めない。 */

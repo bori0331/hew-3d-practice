@@ -7,6 +7,7 @@ import { getTheme, initTheme, mountThemeToggle, onThemeChange, sceneBackground, 
 import { initSound, setAmbience } from './sound'
 import { selectedStyle } from './genre'
 import { startPurchaseQueue } from './purchaseQueue'
+import { startStripeRecheck } from './purchaseApi'
 
 // 明るい / 黒いテーマ：保存されている方で始めて、右上に切り替えボタンを置く（全画面共通）
 initTheme()
@@ -15,6 +16,8 @@ mountThemeToggle()
 initSound()
 // 通信が切れている間にたまった購入があれば、つながったときに送る
 startPurchaseQueue()
+// Stripe で支払ったのに確認できていない決済があれば、確かめて記録する
+startStripeRecheck()
 
 const requestedScreen = new URLSearchParams(window.location.search).get('screen')
 if (requestedScreen === 'H02' || requestedScreen === 'H03' || requestedScreen === 'H04') {

@@ -96,5 +96,5 @@ export function buildSnapshot(thumbnail: string | null) {
 
 /** 次の体験のために、選んだものを全部消す（H-08 から H-01 に戻るとき） */
 export function clearExperience() {
-  for (const key of [DESIGN_KEY, IMAGE_KEY, FURNITURE_KEY, LAYOUT_KEY, ORDER_KEY, 'holoHouseSelectedGenre', 'holoHouseTimeOfDay']) sessionStorage.removeItem(key)
+  for (const key of [DESIGN_KEY, IMAGE_KEY, FURNITURE_KEY, LAYOUT_KEY, ORDER_KEY, 'holoHouseSelectedGenre', 'holoHouseTimeOfDay', 'holoHouseStripeReturn']) sessionStorage.removeItem(key)
 }
