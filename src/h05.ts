@@ -38,7 +38,7 @@ async function finishPlacement() {
     return
   }
 
-  await ensureCatalog() // DB から商品を読み込む（失敗しても退避データで続行）
+  const { fromApi } = await ensureCatalog() // DB から商品を読み込む（失敗しても、前回の商品か退避データで続行）
 
   const counts = new Map<string, number>()
   const missing: string[] = []
@@ -52,7 +52,8 @@ async function finishPlacement() {
     counts.set(item.id, (counts.get(item.id) ?? 0) + 1)
   }
 
-  if (counts.size === 0) {
+  // API から読めないときは、名前が合わなくても止めない（H-06 はサンプルの商品で動く）
+  if (counts.size === 0 && fromApi) {
     statusElement.textContent = '置いた家具が商品マスタに見つかりません。管理画面で登録してください'
     return
   }

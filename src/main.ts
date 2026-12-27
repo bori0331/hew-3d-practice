@@ -6,12 +6,15 @@ import { createHouseModel } from './houseModel'
 import { getTheme, initTheme, mountThemeToggle, onThemeChange, sceneBackground, sceneGround } from './theme'
 import { initSound, setAmbience } from './sound'
 import { selectedStyle } from './genre'
+import { startPurchaseQueue } from './purchaseQueue'
 
 // 明るい / 黒いテーマ：保存されている方で始めて、右上に切り替えボタンを置く（全画面共通）
 initTheme()
 mountThemeToggle()
 // 音（環境音と操作音）：右上の「音」ボタンでオン／オフ
 initSound()
+// 通信が切れている間にたまった購入があれば、つながったときに送る
+startPurchaseQueue()
 
 const requestedScreen = new URLSearchParams(window.location.search).get('screen')
 if (requestedScreen === 'H02' || requestedScreen === 'H03' || requestedScreen === 'H04') {
@@ -22,7 +25,7 @@ if (requestedScreen === 'H02' || requestedScreen === 'H03' || requestedScreen ==
   await import('./h05')
 } else if (requestedScreen === 'H06') {
   setAmbience(selectedStyle())
-  // 画面を描く前に、DB から商品カタログを読み込む（失敗しても退避データで動く）
+  // 画面を描く前に、DB から商品カタログを読み込む（失敗しても、前回の商品か退避データで動く）
   await (await import('./shopData')).ensureCatalog()
   await import('./h06')
 } else if (requestedScreen === 'H07') {
