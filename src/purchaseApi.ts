@@ -121,28 +121,72 @@ function loadStripePurchase(key: string): PendingPurchase | null {
   }
 }
 
+/** 確認が済んでいない決済の番号。体験をまたいで残し、裏で確認を続ける（localStorage） */
+const PENDING_PREFIX = 'holoHouseStripeCheckout:'
+/** 今の体験で確認中の決済の番号。ブラウザの「戻る」で URL から消えても、もう一度支払わせないため（sessionStorage） */
+const RETURN_KEY = 'holoHouseStripeReturn'
+
+/** 今の体験で確認中の決済の番号。Stripe から戻っていなければ null */
+function currentCheckout(): string | null {
+  if (!API_URL) return null
+  return new URLSearchParams(window.location.search).get('session_id') ?? sessionStorage.getItem(RETURN_KEY)
+}
+
 /** Stripe の支払いを終えて戻ってきたところか */
-export const isStripeReturn = () => Boolean(API_URL && new URLSearchParams(window.location.search).get('session_id'))
+export const isStripeReturn = () => currentCheckout() !== null
+
+/** 決済サーバーに支払いを確かめて、DB に記録する。まだ確かめられなければ例外になる。 */
+async function confirmCheckout(checkoutId: string): Promise<PurchaseResult> {
+  const response = await fetch(`${API_URL}/status?session_id=${encodeURIComponent(checkoutId)}`, { signal: AbortSignal.timeout(10_000) })
+  const data = await response.json()
+  if (!response.ok || !data.paid) throw new Error(data.message ?? '支払い済みになっていません')
+  const sessionId = await recordStripePurchase(checkoutId, data.items ?? [])
+  localStorage.removeItem(PENDING_PREFIX + checkoutId)
+  return { ok: true, orderId: data.orderId, total: data.total, sessionId }
+}
 
 /** 支払いは済んでいるはずだが、まだ確かめられない。もう一度支払わせずに、確認だけをやり直す */
 type Unconfirmed = { ok: 'unconfirmed' }
 
 /** Stripe から戻ってきたとき：null＝戻りではない / 結果＝完了・キャンセル・まだ確かめられない */
 export async function checkReturnFromStripe(): Promise<PurchaseResult | Unconfirmed | null> {
-  const params = new URLSearchParams(window.location.search)
-  if (params.get('canceled')) return { ok: false, message: '決済がキャンセルされました。' }
-  const sessionId = params.get('session_id')
-  if (!sessionId || !API_URL) return null
+  if (new URLSearchParams(window.location.search).get('canceled')) return { ok: false, message: '決済がキャンセルされました。' }
+  const checkoutId = currentCheckout()
+  if (!checkoutId) return null
   // session_id 付きで戻るのは、Stripe で支払いを終えたときだけ。
   // だから、ここから先で確認できなくても「失敗」とは言わない（言うと、もう一度支払ってしまう）
   try {
-    const response = await fetch(`${API_URL}/status?session_id=${encodeURIComponent(sessionId)}`, { signal: AbortSignal.timeout(10_000) })
-    const data = await response.json()
-    if (!response.ok || !data.paid) throw new Error(data.message ?? '支払い済みになっていません')
-    const recorded = await recordStripePurchase(sessionId, data.items ?? [])
-    return { ok: true, orderId: data.orderId, total: data.total, sessionId: recorded }
+    sessionStorage.setItem(RETURN_KEY, checkoutId)
+    localStorage.setItem(PENDING_PREFIX + checkoutId, new Date().toISOString())
+  } catch {
+    /* 覚えられなくても、確認は続ける */
+  }
+  try {
+    const result = await confirmCheckout(checkoutId)
+    sessionStorage.removeItem(RETURN_KEY)
+    return result
   } catch (err) {
     console.warn('[holo] Stripe の支払いをまだ確認できません', err)
     return { ok: 'unconfirmed' }
   }
+}
+
+/** 確認できないまま最初の画面に戻った決済を、裏で確かめて記録する。画面を開いたときと、そのあと 1 分ごと（main.ts から呼ぶ） */
+export function startStripeRecheck() {
+  if (!API_URL) return
+  // 最初の画面まで戻ったら、次の人の体験。前の人の決済を、次の人の画面で確認し続けないようにする
+  if (!new URLSearchParams(window.location.search).get('screen')) sessionStorage.removeItem(RETURN_KEY)
+  const recheck = async () => {
+    for (const key of Object.keys(localStorage).filter((k) => k.startsWith(PENDING_PREFIX))) {
+      const checkoutId = key.slice(PENDING_PREFIX.length)
+      if (checkoutId === currentCheckout()) continue // H-07 が確認している
+      try {
+        await confirmCheckout(checkoutId)
+      } catch (err) {
+        console.warn('[holo] 前の決済をまだ確認できません', checkoutId, err)
+      }
+    }
+  }
+  recheck()
+  window.setInterval(recheck, 60_000)
 }

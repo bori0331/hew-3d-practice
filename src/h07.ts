@@ -11,7 +11,7 @@ import { categoryLabel, clearSelection, escapeHtml, formatYen, loadPlacedItems, 
 import { goToScreen } from './navigation'
 import { startIdleReturn } from './idleReturn'
 import { checkReturnFromStripe, isStripeReturn, submitPurchase, type PurchaseResult } from './purchaseApi'
-import { saveOrder } from './design'
+import { clearExperience, saveOrder } from './design'
 import { sfx } from './sound'
 
 // ---------------------------------------------------------------
@@ -168,12 +168,20 @@ if (isStripeReturn()) {
   prevButton.disabled = true
   confirmButton.textContent = '支払いを確認中…'
 }
+const STRIPE_WAIT_MS = 60_000
+const returnedAt = Date.now()
 async function confirmStripeReturn() {
   const result = await checkReturnFromStripe()
   if (!result) return
   if (result.ok === 'unconfirmed') {
     // 「確定」は押せないままにして、確認だけをやり直す。URL も残すので、読み込み直しても続きから確認できる
-    errorText.textContent = '支払いの結果をまだ確認できません。もう一度支払わずに、このままお待ちください。しばらく変わらないときは、係の者にお知らせください。'
+    if (Date.now() - returnedAt > STRIPE_WAIT_MS) {
+      // いつまでも待たせない。確認と記録は裏で続ける（purchaseApi.ts の startStripeRecheck）
+      clearExperience()
+      goToScreen('H01')
+      return
+    }
+    errorText.textContent = '支払いの結果をまだ確認できません。もう一度支払わずに、このままお待ちください。1分たっても確認できないときは最初の画面に戻り、確認できしだい自動で記録します。'
     errorText.hidden = false
     window.setTimeout(confirmStripeReturn, 3000)
     return
@@ -201,7 +209,7 @@ prevButton.addEventListener('click', onBack)
 homeButton.addEventListener('click', onHome)
 nextButton.addEventListener('click', onHome)
 
-// 30 秒操作がなければ H-01 へ（支払いを確認している間は戻らない。戻ると、支払った購入が記録されなくなるため）
+// 30 秒操作がなければ H-01 へ（支払いを確認している間は、上の confirmStripeReturn が戻すかどうかを決める）
 const stopIdleReturn = isStripeReturn() ? () => {} : startIdleReturn(document.querySelector<HTMLElement>('#idle-notice')!)
 
 // 後片付け（ページを離れるとき）
@@ -215,3 +223,7 @@ function dispose() {
   window.removeEventListener('pagehide', dispose)
 }
 window.addEventListener('pagehide', dispose)
+// ブラウザの「戻る」で、決済ページへ移る直前の画面がそのまま出てきたら、読み込み直して正しい状態にする
+window.addEventListener('pageshow', (event) => {
+  if (event.persisted) window.location.reload()
+})
