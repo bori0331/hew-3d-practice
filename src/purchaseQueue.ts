@@ -38,7 +38,7 @@ function loadAll(): PendingPurchase[] {
     .sort((a, b) => a.confirmedAt - b.confirmedAt)
 }
 
-/** 送れなかった購入をためる */
+/** 送れなかった購入をためる（Stripe で支払い済みの購入は、送る前にもためる） */
 export function queuePurchase(purchase: PendingPurchase) {
   try {
     save(purchase)
@@ -46,6 +46,11 @@ export function queuePurchase(purchase: PendingPurchase) {
   } catch (err) {
     console.error('[holo] 購入を端末に保存できませんでした。この購入は記録されません', purchase, err)
   }
+}
+
+/** 送れた購入を消す */
+export function removePurchase(purchase: PendingPurchase) {
+  localStorage.removeItem(KEY_PREFIX + purchase.requestId)
 }
 
 async function sendAll() {
@@ -59,7 +64,7 @@ async function sendAll() {
         save(purchase) // ここで画面が変わっても、次の回に同じセッションで確かめられるようにする
         await createPurchase(purchase.sessionId, purchase.itemIds, purchase.requestId)
       }
-      localStorage.removeItem(KEY_PREFIX + purchase.requestId)
+      removePurchase(purchase)
       console.log('[holo] ためていた購入を送りました', purchase)
     } catch (err) {
       // DB をバックアップから戻すと、前に作ったセッションは無くなっている。次の回に作り直す

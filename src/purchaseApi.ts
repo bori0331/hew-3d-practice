@@ -10,6 +10,7 @@
 //      決済ページへ飛ぶため、インターネットと Cloudflare Worker が必要です。
 //      支払いを確認できたら、1 と同じ API にも記録します（recordStripePurchase）。
 //      API に繋がらなければ、3 と同じように端末にためて、あとで送ります。
+//      退避データの商品（id が tansu など）は DB に無いので、支払えても記録されません。
 //      展示では使わない想定です。
 //   3. 仮の成功（API にも繋がらないとき）
 //      0.9 秒待って成功を返します。体験を止めないための退避です。
@@ -18,7 +19,7 @@
 
 import { MathUtils } from 'three'
 import { checkApi, createPurchase, createSession } from './holoApi'
-import { queuePurchase, type PendingPurchase } from './purchaseQueue'
+import { queuePurchase, removePurchase, type PendingPurchase } from './purchaseQueue'
 
 export type OrderLine = { id: string; name: string; price: number; count: number }
 export type PurchaseResult =
@@ -83,30 +84,40 @@ export async function submitPurchase(lines: OrderLine[]): Promise<PurchaseResult
 /**
  * Stripe で支払い済みの購入を DB に記録して、体験の session_id を返す。
  * 支払いはもう済んでいるので、記録に失敗しても購入は完了として扱う（undefined を返す）。
- * API に繋がらなければ端末にためておき、つながったら送る（purchaseQueue.ts）。
+ * 先に端末にためてから送るので、API が止まっていても、途中で画面を閉じても、あとで送られる（purchaseQueue.ts）。
  * 戻ってきた画面を読み込み直しても二重に記録しないよう、決済ごとに購入の番号を端末に覚えておく。
  */
 async function recordStripePurchase(checkoutId: string, items: { id: string; count: number }[]): Promise<number | undefined> {
   const key = `holoHouseStripePurchase:${checkoutId}`
-  let purchase = newPurchase(items)
-  if (!purchase) {
-    console.warn('[holo] Stripe の支払いは完了しましたが、DB の商品ではないので記録しません', items)
-    return undefined
-  }
-  const remember = () => localStorage.setItem(key, JSON.stringify(purchase))
   try {
-    const saved = localStorage.getItem(key)
-    if (saved) purchase = JSON.parse(saved) as PendingPurchase
+    const purchase = loadStripePurchase(key) ?? newPurchase(items)
+    if (!purchase) throw new Error('DB に記録できる商品がありません')
+    const remember = () => {
+      try {
+        localStorage.setItem(key, JSON.stringify(purchase))
+      } catch {
+        /* 覚えられなくても、記録は続ける */
+      }
+    }
     remember()
+    queuePurchase(purchase)
     await checkApi()
     purchase.sessionId ??= await createSession()
     remember()
     await createPurchase(purchase.sessionId, purchase.itemIds, purchase.requestId)
+    removePurchase(purchase)
     return purchase.sessionId
   } catch (err) {
     console.warn('[holo] Stripe の支払いは完了しましたが、まだ DB に記録できていません', err)
-    queuePurchase(purchase)
     return undefined
+  }
+}
+
+function loadStripePurchase(key: string): PendingPurchase | null {
+  try {
+    return JSON.parse(localStorage.getItem(key) ?? 'null') as PendingPurchase | null
+  } catch {
+    return null
   }
 }
 
