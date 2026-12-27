@@ -124,21 +124,25 @@ function loadStripePurchase(key: string): PendingPurchase | null {
 /** Stripe の支払いを終えて戻ってきたところか */
 export const isStripeReturn = () => Boolean(API_URL && new URLSearchParams(window.location.search).get('session_id'))
 
-/** Stripe から戻ってきたとき：null＝戻りではない / 結果＝完了 or 失敗 */
-export async function checkReturnFromStripe(): Promise<PurchaseResult | null> {
+/** 支払いは済んでいるはずだが、まだ確かめられない。もう一度支払わせずに、確認だけをやり直す */
+type Unconfirmed = { ok: 'unconfirmed' }
+
+/** Stripe から戻ってきたとき：null＝戻りではない / 結果＝完了・キャンセル・まだ確かめられない */
+export async function checkReturnFromStripe(): Promise<PurchaseResult | Unconfirmed | null> {
   const params = new URLSearchParams(window.location.search)
   if (params.get('canceled')) return { ok: false, message: '決済がキャンセルされました。' }
   const sessionId = params.get('session_id')
   if (!sessionId || !API_URL) return null
+  // session_id 付きで戻るのは、Stripe で支払いを終えたときだけ。
+  // だから、ここから先で確認できなくても「失敗」とは言わない（言うと、もう一度支払ってしまう）
   try {
-    const response = await fetch(`${API_URL}/status?session_id=${encodeURIComponent(sessionId)}`)
+    const response = await fetch(`${API_URL}/status?session_id=${encodeURIComponent(sessionId)}`, { signal: AbortSignal.timeout(10_000) })
     const data = await response.json()
-    if (response.ok && data.paid) {
-      const recorded = await recordStripePurchase(sessionId, data.items ?? [])
-      return { ok: true, orderId: data.orderId, total: data.total, sessionId: recorded }
-    }
-    return { ok: false, message: data.message ?? '支払いが確認できませんでした。' }
-  } catch {
-    return { ok: false, message: '支払いの確認に失敗しました。' }
+    if (!response.ok || !data.paid) throw new Error(data.message ?? '支払い済みになっていません')
+    const recorded = await recordStripePurchase(sessionId, data.items ?? [])
+    return { ok: true, orderId: data.orderId, total: data.total, sessionId: recorded }
+  } catch (err) {
+    console.warn('[holo] Stripe の支払いをまだ確認できません', err)
+    return { ok: 'unconfirmed' }
   }
 }

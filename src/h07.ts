@@ -168,11 +168,21 @@ if (isStripeReturn()) {
   prevButton.disabled = true
   confirmButton.textContent = '支払いを確認中…'
 }
-checkReturnFromStripe().then((result) => {
+async function confirmStripeReturn() {
+  const result = await checkReturnFromStripe()
   if (!result) return
+  if (result.ok === 'unconfirmed') {
+    // 「確定」は押せないままにして、確認だけをやり直す。URL も残すので、読み込み直しても続きから確認できる
+    errorText.textContent = '支払いの結果をまだ確認できません。もう一度支払わずに、このままお待ちください。しばらく変わらないときは、係の者にお知らせください。'
+    errorText.hidden = false
+    window.setTimeout(confirmStripeReturn, 3000)
+    return
+  }
+  errorText.hidden = true
   history.replaceState(null, '', `${window.location.pathname}?screen=H07`) // 再読み込みで二重表示しないように
   showResult(result)
-})
+}
+confirmStripeReturn()
 
 /** 戻る / PREV：H-06 へ */
 const onBack = () => {
@@ -191,8 +201,8 @@ prevButton.addEventListener('click', onBack)
 homeButton.addEventListener('click', onHome)
 nextButton.addEventListener('click', onHome)
 
-// 30 秒操作がなければ H-01 へ
-const stopIdleReturn = startIdleReturn(document.querySelector<HTMLElement>('#idle-notice')!)
+// 30 秒操作がなければ H-01 へ（支払いを確認している間は戻らない。戻ると、支払った購入が記録されなくなるため）
+const stopIdleReturn = isStripeReturn() ? () => {} : startIdleReturn(document.querySelector<HTMLElement>('#idle-notice')!)
 
 // 後片付け（ページを離れるとき）
 function dispose() {
