@@ -7,6 +7,7 @@ HOLO HOUSE  Stripe 接続のしかた（テスト決済）
   秘密鍵はサーバーだけに置く。金額はサーバー側で stripe-server/catalog.ts から計算し直す。
   DB の商品や値段を変えたら catalog.ts も直して、npx wrangler deploy し直す。
   DB に残すには、API（localhost:8000）も起動しておく。
+  支払い後に API が止まっていたら、端末にためておき、API が戻ったら自動で送る。
   VITE_STRIPE_API_URL が空なら、Stripe を通さず DB に直接記録する。
 
 [1] Stripe のテスト用秘密鍵を用意

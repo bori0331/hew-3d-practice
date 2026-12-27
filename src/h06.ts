@@ -78,7 +78,7 @@ const decideButton = document.querySelector<HTMLButtonElement>('#decide-button')
 const prevButton = document.querySelector<HTMLButtonElement>('#prev-button')!
 const nextButton = document.querySelector<HTMLButtonElement>('#next-button')!
 const messageText = document.querySelector<HTMLElement>('#screen-message')!
-document.querySelector<HTMLElement>('#sample-note')!.textContent = isSample ? '※ H-05 の配置データがまだ無いため、サンプルの商品を表示しています' : ''
+document.querySelector<HTMLElement>('#sample-note')!.textContent = isSample ? '※ サンプルの商品を表示しています' : ''
 
 // ---------------------------------------------------------------
 // 3. 表示の更新
